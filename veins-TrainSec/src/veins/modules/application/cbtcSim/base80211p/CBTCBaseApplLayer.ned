@@ -70,6 +70,11 @@ simple CBTCBaseApplLayer like IBaseApplLayer
         double speedChangeMinPercentage = default(0);
         double speedChangeMaxPercentage = default(0);
 
+        //Track layout. Empty keeps the station list hard-coded in sim1Parameters.h
+        //(9 stations at 2500..22500 m), which is what cbtc-sim1 and ts-jam-jp-01 expect.
+        //Scenarios on a different line override it, e.g. "0,2500,5000".
+        string stationLocations = default("");
+
         //jamming attack (Phase A: app-layer effect model) parameters
         //Activated by setting attackType = "JAMMING" on the node whose
         //transmissions represent the jammed link (typically the B-station WSU).

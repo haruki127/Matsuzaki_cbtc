@@ -23,6 +23,13 @@ void WSU11p::initialize(int stage)
         wsuID = "wsu_" + std::to_string(this->getParentModule()->getIndex());
         index = this->getParentModule()->getIndex();
 
+        //A scenario on a different line supplies its own station list; an empty
+        //parameter keeps the 9 stations hard-coded in sim1Parameters.h.
+        std::string stationSpec = par("stationLocations").stdstringValue();
+        if (!stationSpec.empty()) {
+            params.stationsLocs = parseDoubleList(stationSpec);
+        }
+
 
 
         if(params.generateDatasets){

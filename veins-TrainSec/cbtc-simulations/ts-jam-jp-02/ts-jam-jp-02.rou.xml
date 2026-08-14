@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  TS-JAM-JP-02 列車ルート定義
+
+  路線: 駅A(0m) - 駅C(2,500m, 行き違い駅) - 駅B(5,000m) の単線
+  列車: 東行と西行が同時発車し、駅Cで行き違う
+
+    train_east : 駅A → 駅B  主本線 (E_west_E → E_main_E → E_east_E)
+    train_west : 駅B → 駅A  側線経由 (E_east_W → E_loop_W → E_west_W)
+
+  車両諸元 (JR小海線 キハ110系を参考):
+    length         20.0 m     車体長
+    maxSpeed       18.06 m/s  = 65 km/h (小海線の最高速度)
+    accel          0.6 m/s^2
+    decel          0.7 m/s^2  常用ブレーキ
+    emergencyDecel 2.0 m/s^2  非常ブレーキ
+
+  注: TrainSec の巡航速度 (cruiseSpeed) は maxSpeed より小さく設定すること。
+      巡航速度に到達できないと CRUISING 相へ遷移せず、駅に停車しなくなる。
+-->
+<routes xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/routes_file.xsd">
+
+    <vType id="local_dmu" vClass="rail"
+           length="20.0" accel="0.6" decel="0.7" emergencyDecel="2.0"
+           sigma="0.0" maxSpeed="18.06"/>
+
+    <route id="route_east" edges="E_west_E E_main_E E_east_E"/>
+    <route id="route_west" edges="E_east_W E_loop_W E_west_W"/>
+
+    <vehicle id="train_east" type="local_dmu" route="route_east" depart="0"/>
+    <vehicle id="train_west" type="local_dmu" route="route_west" depart="0"/>
+
+</routes>

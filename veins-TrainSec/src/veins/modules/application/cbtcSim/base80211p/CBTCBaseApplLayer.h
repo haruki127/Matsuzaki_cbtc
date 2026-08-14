@@ -23,6 +23,8 @@
 #pragma once
 
 #include <map>
+#include <string>
+#include <vector>
 
 #include "veins/base/modules/BaseApplLayer.h"
 #include "veins/modules/utility/Consts80211p.h"
@@ -87,6 +89,9 @@ protected:
      *  by the (Phase A, app-layer) jamming model. Depends on attackType == "JAMMING"
      *  and the jamming window/pattern/intensity parameters. */
     virtual bool isJammed(simtime_t t);
+
+    /** Parse a comma-separated list of numbers, e.g. "0,2500,5000". */
+    static std::vector<double> parseDoubleList(const std::string& spec);
 
     /** @brief sets all the necessary fields in the TSM, WOM, and WSM, WSA */
     virtual void populateWSM(BaseFrame1609_4* wsm, LAddress::L2Type rcvId = LAddress::L2BROADCAST(), int serial = 0);

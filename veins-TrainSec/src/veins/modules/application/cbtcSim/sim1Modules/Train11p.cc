@@ -2,6 +2,8 @@
 
 #include <iostream>
 #include <fstream>
+#include <sstream>
+#include <algorithm>
 
 #include "veins/base/phyLayer/PhyToMacControlInfo.h"
 #include "veins/modules/phy/DeciderResult80211.h"
@@ -22,6 +24,18 @@ void Train11p::initialize(int stage)
 
         //create train ID
         trainID = mobility->getExternalId(); //setting the train ID (same ID in SUMO)
+
+        //Track layout and speeds come from the scenario. The defaults reproduce the
+        //values hard-coded in sim1Parameters.h, so existing scenarios are unaffected.
+        //These must be read before Tcru/Sdec below, which are derived from them.
+        params.Vcru = par("cruiseSpeed");
+        params.Xdep = par("departurePoint");
+        std::string stationSpec = par("stationLocations").stdstringValue();
+        if (!stationSpec.empty()) {
+            params.stationsLocs = parseDoubleList(stationSpec);
+        }
+        loadRouteSegments(par("routeSegments").stdstringValue());
+
         max_spd_stp_dist = pow(traci->vehicle(trainID).getMaxSpeed(), 2) / (2 * traci->vehicle(trainID).getDeccel());
 
         //computing Tcru: a train will speed up from zero to Vcru using its acceleration
@@ -258,11 +272,11 @@ void Train11p::handlePositionUpdate(cObject* obj)
             double LMA_decel_dist = newestWOM.getLMA() - mobility->getPositionAt(simTime()).x; //the stopping distance based on the current LMA
 
             if(LMA_decel_dist < min_decel_dist) {
-                traciVehicle->stopAt(params.stopsRoadId, mobility->getPositionAt(simTime()).x + min_decel_dist - params.Xdep, params.stopsLaneId, 100, params.dwellTime);
+                requestStopAt(mobility->getPositionAt(simTime()).x + min_decel_dist);
             }
 
             else {
-                traciVehicle->stopAt(params.stopsRoadId, newestWOM.getLMA() - params.Xdep, params.stopsLaneId, 100, params.dwellTime);
+                requestStopAt(newestWOM.getLMA());
             }
 
         }
@@ -350,6 +364,94 @@ void Train11p::handlePositionUpdate(cObject* obj)
 
 void Train11p::setNewestWOM(WaysideOperationalMessage wom){
     newestWOM = wom;
+}
+
+
+//Keep only this train's entry from a spec that lists every train, so that the segments
+//do not depend on the order in which TraCI happens to create the node modules.
+//  spec: "train_east=E_west_E:0:2000,E_main_E:2000:3000; train_west=E_east_W:5000:3000,..."
+void Train11p::loadRouteSegments(const std::string& spec)
+{
+    routeSegments.clear();
+    if (spec.empty()) return;
+
+    std::stringstream trains(spec);
+    std::string entry;
+    while (std::getline(trains, entry, ';')) {
+        size_t equals = entry.find('=');
+        if (equals == std::string::npos) continue;
+
+        std::string vehicleId = entry.substr(0, equals);
+        size_t begin = vehicleId.find_first_not_of(" \t");
+        if (begin == std::string::npos) continue;
+        size_t end = vehicleId.find_last_not_of(" \t");
+        vehicleId = vehicleId.substr(begin, end - begin + 1);
+        if (vehicleId.compare(trainID) != 0) continue;
+
+        std::stringstream segments(entry.substr(equals + 1));
+        std::string segment;
+        while (std::getline(segments, segment, ',')) {
+            size_t first = segment.find(':');
+            size_t second = segment.find(':', first + 1);
+            if (first == std::string::npos || second == std::string::npos) continue;
+
+            std::string edgeId = segment.substr(0, first);
+            size_t edgeBegin = edgeId.find_first_not_of(" \t");
+            if (edgeBegin == std::string::npos) continue;
+            size_t edgeEnd = edgeId.find_last_not_of(" \t");
+
+            RouteSegment parsed;
+            parsed.edgeId = edgeId.substr(edgeBegin, edgeEnd - edgeBegin + 1);
+            parsed.xStart = std::stod(segment.substr(first + 1, second - first - 1));
+            parsed.xEnd = std::stod(segment.substr(second + 1));
+            routeSegments.push_back(parsed);
+        }
+        break;
+    }
+
+    if (routeSegments.empty()) {
+        EV_WARN << "Train11p: no route segments matched train " << trainID
+                << "; falling back to the single-edge stop logic" << std::endl;
+    }
+}
+
+
+//Translate a position along the whole line into the SUMO edge carrying it and the
+//offset along that edge. Returns false when no segment covers x.
+bool Train11p::mapToEdge(double x, std::string& edgeIdOut, double& posOnEdgeOut) const
+{
+    for (size_t i = 0; i < routeSegments.size(); i++) {
+        const RouteSegment& segment = routeSegments[i];
+        double low = std::min(segment.xStart, segment.xEnd);
+        double high = std::max(segment.xStart, segment.xEnd);
+        if (x < low || x > high) continue;
+
+        edgeIdOut = segment.edgeId;
+        posOnEdgeOut = std::fabs(x - segment.xStart);
+        return true;
+    }
+    return false;
+}
+
+
+//Ask SUMO to stop the train at a position given along the whole line.
+void Train11p::requestStopAt(double x)
+{
+    if (!routeSegments.empty()) {
+        std::string edgeId;
+        double posOnEdge;
+        if (mapToEdge(x, edgeId, posOnEdge)) {
+            traciVehicle->stopAt(edgeId, posOnEdge, params.stopsLaneId, 100, params.dwellTime);
+        }
+        else {
+            EV_WARN << "Train11p: position " << x << " is outside the route of " << trainID
+                    << "; no stop requested" << std::endl;
+        }
+        return;
+    }
+
+    //legacy single-edge line: the offset along the edge is x minus the departure point
+    traciVehicle->stopAt(params.stopsRoadId, x - params.Xdep, params.stopsLaneId, 100, params.dwellTime);
 }
 
 

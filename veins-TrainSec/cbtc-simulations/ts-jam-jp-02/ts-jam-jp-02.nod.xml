@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  TS-JAM-JP-02 ノード(駅・分岐点)定義
+
+  レイアウト:
+  N_start(0m) ====== N_pw(2000m) ====== N_pe(3000m) ====== N_end(5000m)
+     駅A              駅C西端               駅C東端            駅B
+                     (行き違い設備あり: N_pwとN_peの間に主本線+側線)
+-->
+<nodes>
+    <node id="N_start" x="0"    y="0" type="dead_end"/>
+    <node id="N_pw"    x="2000" y="0" type="priority"/>
+    <node id="N_pe"    x="3000" y="0" type="priority"/>
+    <node id="N_end"   x="5000" y="0" type="dead_end"/>
+</nodes>

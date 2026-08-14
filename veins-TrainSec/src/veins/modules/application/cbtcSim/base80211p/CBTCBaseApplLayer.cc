@@ -23,6 +23,7 @@
 #include "veins/modules/application/cbtcSim/base80211p/CBTCBaseApplLayer.h"
 
 #include <cmath>
+#include <sstream>
 
 using namespace veins;
 
@@ -266,6 +267,22 @@ void CBTCBaseApplLayer::handleParkingUpdate(cObject* obj)
 
 double CBTCBaseApplLayer::randomNumber(){
     return static_cast<double>(std::rand()) / RAND_MAX;
+}
+
+//Track layout is given as text so that a scenario can describe a line that differs
+//from the one hard-coded in sim1Parameters.h, e.g. stationLocations = "0,2500,5000".
+std::vector<double> CBTCBaseApplLayer::parseDoubleList(const std::string& spec)
+{
+    std::vector<double> values;
+    std::stringstream stream(spec);
+    std::string item;
+    while (std::getline(stream, item, ',')) {
+        size_t begin = item.find_first_not_of(" \t");
+        if (begin == std::string::npos) continue;
+        size_t end = item.find_last_not_of(" \t");
+        values.push_back(std::stod(item.substr(begin, end - begin + 1)));
+    }
+    return values;
 }
 
 bool CBTCBaseApplLayer::isJammed(simtime_t t)

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  TS-JAM-JP-02 接続定義 (どの線路とどの線路がつながっているか)
+
+  分岐設定:
+  - N_pw(駅C西端)で: 西から来た東行列車は 主本線 or 側線 のどちらかへ
+  - N_pe(駅C東端)で: 主本線・側線どちらから来ても 東側単線へ合流
+  - 逆方向も同様
+-->
+<connections>
+    <!-- 東行方向 (start → end) -->
+    <connection from="E_west_E" to="E_main_E" fromLane="0" toLane="0"/>
+    <connection from="E_west_E" to="E_loop_E" fromLane="0" toLane="0"/>
+    <connection from="E_main_E" to="E_east_E" fromLane="0" toLane="0"/>
+    <connection from="E_loop_E" to="E_east_E" fromLane="0" toLane="0"/>
+
+    <!-- 西行方向 (end → start) -->
+    <connection from="E_east_W" to="E_main_W" fromLane="0" toLane="0"/>
+    <connection from="E_east_W" to="E_loop_W" fromLane="0" toLane="0"/>
+    <connection from="E_main_W" to="E_west_W" fromLane="0" toLane="0"/>
+    <connection from="E_loop_W" to="E_west_W" fromLane="0" toLane="0"/>
+</connections>

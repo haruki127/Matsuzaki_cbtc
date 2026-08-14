@@ -23,8 +23,20 @@ private:
     WaysideOperationalMessage newestWOM;
 
 private:
+    //One SUMO edge and the span of the line it carries. xEnd < xStart means the edge
+    //runs in the -x direction, so the offset along it is measured back from xStart.
+    struct RouteSegment {
+        std::string edgeId;
+        double xStart;
+        double xEnd;
+    };
+    std::vector<RouteSegment> routeSegments;
+
     void setNewestWOM(WaysideOperationalMessage wom);
     void applyWOMTimeoutFailSafe(double staleness);
+    void loadRouteSegments(const std::string& spec);
+    bool mapToEdge(double x, std::string& edgeIdOut, double& posOnEdgeOut) const;
+    void requestStopAt(double x);
 
 
 protected:

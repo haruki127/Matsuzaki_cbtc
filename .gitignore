@@ -36,6 +36,7 @@ collisions.xml
 
 # --- ログ ---
 *.log
+.cmdenv-log
 
 # --- OMNeT++/Eclipse のローカル設定 ---
 .metadata/
