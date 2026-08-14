@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- TS-JAM-JP-01 : a single trainset runs the A-B line (research plan 8.1:
+     exactly one train on the segment at a time). -->
+
+<routes xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/routes_file.xsd">
+
+    <vType id="rail_rail" vClass="rail" length="139.14" accel="0.9" decel="1.35" emergencyDecel="1.5" sigma="1.0" maxSpeed="24.44"/>
+
+    <route id="route1" edges="E" />
+
+    <vehicle depart="0" id="train_0" route="route1" type="rail_rail"/>
+
+</routes>
