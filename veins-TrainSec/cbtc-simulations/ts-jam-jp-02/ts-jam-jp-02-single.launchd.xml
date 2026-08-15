@@ -1,0 +1,8 @@
+<?xml version="1.0"?>
+
+<!-- TS-JAM-JP-02 launch config: 単独編成 (案3) -->
+<launch>
+    <copy file="ts-jam-jp-02.net.xml" />
+    <copy file="ts-jam-jp-02-single.rou.xml" />
+    <copy file="ts-jam-jp-02-single.sumocfg" type="config" />
+</launch>
