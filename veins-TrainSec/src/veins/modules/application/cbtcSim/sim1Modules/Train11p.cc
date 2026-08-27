@@ -262,20 +262,26 @@ void Train11p::handlePositionUpdate(cObject* obj)
 
 
     //condition to start DECELERATING
-    if(newestWOM.getLMA() - mobility->getPositionAt(simTime()).x <= params.Sdec && op_phase.compare(params.CRUISING_PHASE) == 0){
+    //Distances are measured along the direction of travel, so that a train running
+    //in the -x direction sees a target ahead of it as a positive distance too.
+    double LMA_decel_dist = direction * (newestWOM.getLMA() - mobility->getPositionAt(simTime()).x); //the stopping distance based on the current LMA
+    if(LMA_decel_dist <= params.Sdec && op_phase.compare(params.CRUISING_PHASE) == 0){
 
-        if(newestWOM.getLMA() > mobility->getPositionAt(simTime()).x){
-
-            op_phase = params.DECELERATING_PHASE;
+        if(LMA_decel_dist > 0){
 
             double min_decel_dist = pow(mobility->getSpeed(), 2) / (2 * traci->vehicle(trainID).getDeccel()); //the minimum distance needed for the train to stop currently
-            double LMA_decel_dist = newestWOM.getLMA() - mobility->getPositionAt(simTime()).x; //the stopping distance based on the current LMA
 
             if(LMA_decel_dist < min_decel_dist) {
-                requestStopAt(mobility->getPositionAt(simTime()).x + min_decel_dist);
+                //Service braking can no longer bring the train to a halt at its movement
+                //authority, which is a safety violation rather than a normal stop. Asking
+                //SUMO to stop anyway is refused ("too close to brake"), so brake instead.
+                if(!(op_phase.compare(params.EMERGENCY_BRAKING_PHASE) == 0 || op_phase.compare(params.EMERGENCY_STOPPING_PHASE) == 0)){
+                    op_phase = params.EMERGENCY_BRAKING_PHASE;
+                }
             }
 
             else {
+                op_phase = params.DECELERATING_PHASE;
                 requestStopAt(newestWOM.getLMA());
             }
 
@@ -412,7 +418,12 @@ void Train11p::loadRouteSegments(const std::string& spec)
     if (routeSegments.empty()) {
         EV_WARN << "Train11p: no route segments matched train " << trainID
                 << "; falling back to the single-edge stop logic" << std::endl;
+        return;
     }
+
+    //The first segment tells which way along the line this train runs, so the
+    //direction never has to be configured separately.
+    direction = (routeSegments.front().xEnd >= routeSegments.front().xStart) ? 1 : -1;
 }
 
 

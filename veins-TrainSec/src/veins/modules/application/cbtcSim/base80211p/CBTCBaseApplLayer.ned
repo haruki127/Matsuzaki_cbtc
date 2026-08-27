@@ -75,6 +75,12 @@ simple CBTCBaseApplLayer like IBaseApplLayer
         //Scenarios on a different line override it, e.g. "0,2500,5000".
         string stationLocations = default("");
 
+        //Cruising speed. Both the train and the wayside must be told the same value:
+        //the train drives to it, and the wayside judges over/under-speed against it.
+        //Keep it below the vehicle's maxSpeed in the SUMO route file, otherwise the
+        //train never reaches the cruising phase and never stops at a station.
+        double cruiseSpeed = default(20);
+
         //jamming attack (Phase A: app-layer effect model) parameters
         //Activated by setting attackType = "JAMMING" on the node whose
         //transmissions represent the jammed link (typically the B-station WSU).

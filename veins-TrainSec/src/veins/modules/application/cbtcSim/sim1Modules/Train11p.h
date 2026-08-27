@@ -31,6 +31,7 @@ private:
         double xEnd;
     };
     std::vector<RouteSegment> routeSegments;
+    int direction = 1; //+1 = travelling towards larger x, -1 = towards smaller x
 
     void setNewestWOM(WaysideOperationalMessage wom);
     void applyWOMTimeoutFailSafe(double staleness);

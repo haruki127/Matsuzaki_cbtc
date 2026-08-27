@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<!-- generated on 2026-08-14 20:39:17 by Eclipse SUMO netconvert Version 1.9.2
+<!-- generated on 2026-08-27 19:12:57 by Eclipse SUMO netconvert Version 1.9.2
 <configuration xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/netconvertConfiguration.xsd">
 
     <input>
@@ -40,10 +40,10 @@
         <lane id="E_east_W_0" index="0" allow="rail_urban rail rail_electric rail_fast" speed="18.06" length="2000.00" shape="5000.00,1.60 3001.50,1.60"/>
     </edge>
     <edge id="E_loop_E" from="N_pw" to="N_pe" priority="1" shape="2000.00,20.00 3000.00,20.00">
-        <lane id="E_loop_E_0" index="0" allow="rail_urban rail rail_electric rail_fast" speed="10.00" length="1037.11" shape="2001.50,18.40 2998.50,18.40"/>
+        <lane id="E_loop_E_0" index="0" allow="rail_urban rail rail_electric rail_fast" speed="18.06" length="1037.11" shape="2001.50,18.40 2998.50,18.40"/>
     </edge>
     <edge id="E_loop_W" from="N_pe" to="N_pw" priority="1" shape="3000.00,20.00 2000.00,20.00">
-        <lane id="E_loop_W_0" index="0" allow="rail_urban rail rail_electric rail_fast" speed="10.00" length="1037.11" shape="2998.50,21.60 2001.50,21.60"/>
+        <lane id="E_loop_W_0" index="0" allow="rail_urban rail rail_electric rail_fast" speed="18.06" length="1037.11" shape="2998.50,21.60 2001.50,21.60"/>
     </edge>
     <edge id="E_main_E" from="N_pw" to="N_pe" priority="2">
         <lane id="E_main_E_0" index="0" allow="rail_urban rail rail_electric rail_fast" speed="18.06" length="1000.00" shape="2001.50,-1.60 2998.50,-1.60"/>

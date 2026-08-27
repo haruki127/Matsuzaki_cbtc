@@ -25,9 +25,23 @@ void WSU11p::initialize(int stage)
 
         //A scenario on a different line supplies its own station list; an empty
         //parameter keeps the 9 stations hard-coded in sim1Parameters.h.
+        //The wayside judges over/under-speed against the cruising speed, so it has to be
+        //given the same value as the train. params is a separate object in each
+        //translation unit, so reading it in Train11p alone would leave this copy at the default.
+        params.Vcru = par("cruiseSpeed");
+
         std::string stationSpec = par("stationLocations").stdstringValue();
         if (!stationSpec.empty()) {
             params.stationsLocs = parseDoubleList(stationSpec);
+        }
+
+        std::stringstream reverseSpec(par("reverseTrains").stdstringValue());
+        std::string reverseId;
+        while (std::getline(reverseSpec, reverseId, ',')) {
+            size_t begin = reverseId.find_first_not_of(" \t");
+            if (begin == std::string::npos) continue;
+            size_t end = reverseId.find_last_not_of(" \t");
+            reverseTrains.push_back(reverseId.substr(begin, end - begin + 1));
         }
 
 
@@ -267,7 +281,13 @@ void WSU11p::handleSelfMsg(cMessage* msg)
             wom->setAttackType("NORMAL");
 
             //computing LMA
-            if(index == params.stationsLocs.size()-1){ //reached end of track
+            //A train running towards smaller x has already passed this station, so the
+            //next one is the previous entry and the end of track is the first entry.
+            bool reverse = isReverseTrain(tsmsAfterWSU[tsmsAfterWSU.size()-1].getSenderTrainId());
+            bool reachedEOT = reverse ? (index == 0)
+                                      : (index == (int)params.stationsLocs.size()-1);
+
+            if(reachedEOT){
                 wom->setLMA(-1);
                 wom->setReachedEOT(true);
 
@@ -275,18 +295,21 @@ void WSU11p::handleSelfMsg(cMessage* msg)
                 wom->setGtLMA(-1);
             } else {
 
+                double nextStation = reverse ? params.stationsLocs[index-1]
+                                             : params.stationsLocs[index+1];
+
                 if(attackType.compare("RANDOM_LMA_OFFSET") == 0 && randomNumber() < attackProbability) {
                     double randomOffset = randomNumber() * (upperLMAOffset - lowerLMAOffset) + lowerLMAOffset;
-                    wom->setLMA(params.stationsLocs[index+1] + randomOffset);
+                    wom->setLMA(nextStation + randomOffset);
                     wom->setAttackType(attackType.c_str());
                 }
 
                 else{
-                    wom->setLMA(params.stationsLocs[index+1]);
+                    wom->setLMA(nextStation);
                 }
 
                 //LMA ground truth
-                wom->setGtLMA(params.stationsLocs[index+1]);
+                wom->setGtLMA(nextStation);
 
 
             }
@@ -337,8 +360,22 @@ void WSU11p::handleSelfMsg(cMessage* msg)
 
 }
 
+bool WSU11p::isReverseTrain(const std::string& trainId) const {
+    for (size_t i = 0; i < reverseTrains.size(); i++) {
+        if (reverseTrains[i].compare(trainId) == 0) return true;
+    }
+    return false;
+}
+
+
 void WSU11p::storeTSM(TrainStatusMessage tsm){
-    if(tsm.getTrainPosition().x < params.stationsLocs[index]){
+    //"before the WSU" means the train has not reached this station yet. A train running
+    //towards smaller x approaches from the +x side, so its comparison is mirrored.
+    bool approaching = isReverseTrain(tsm.getSenderTrainId())
+                           ? (tsm.getTrainPosition().x > params.stationsLocs[index])
+                           : (tsm.getTrainPosition().x < params.stationsLocs[index]);
+
+    if(approaching){
         tsmsBeforeWSU.push_back(tsm);
     }
 
@@ -411,6 +448,9 @@ speedStatus WSU11p::checkSpeedStatus(TrainStatusMessage& tsm){
         }
     }
 
+    //Outside the cruising phase the speed is expected to be lower, so there is nothing
+    //to correct. Falling off the end here would be undefined behaviour.
+    return speedStatus::acceptable;
 }
 
 

@@ -1,0 +1,8 @@
+<?xml version="1.0"?>
+
+<!-- TS-JAM-JP-02 launch config: 西行き単独 (東→西) -->
+<launch>
+    <copy file="ts-jam-jp-02.net.xml" />
+    <copy file="ts-jam-jp-02-west.rou.xml" />
+    <copy file="ts-jam-jp-02-west.sumocfg" type="config" />
+</launch>

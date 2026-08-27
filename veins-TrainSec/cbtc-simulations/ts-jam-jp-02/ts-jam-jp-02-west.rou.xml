@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  TS-JAM-JP-02 列車編成: 西行き単独 (東→西)
+
+  駅B(5,000m) → 駅C(2,500m) → 駅A(0m) へ1列車のみ。
+
+  駅C は複線化されており、方向ごとに線路が分かれている。
+  西行き列車は西行き線 (E_loop_W) を通る。
+    E_east_W (5,000→3,000m) → E_loop_W (3,000→2,000m) → E_west_W (2,000→0m)
+
+  車両諸元は他の編成と同一 (JR小海線 キハ110系を参考)。
+-->
+<routes xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/routes_file.xsd">
+
+    <vType id="local_dmu" vClass="rail"
+           length="20.0" accel="0.6" decel="0.7" emergencyDecel="2.0"
+           sigma="0.0" maxSpeed="18.06"/>
+
+    <route id="route_west" edges="E_east_W E_loop_W E_west_W"/>
+
+    <vehicle id="train_west" type="local_dmu" route="route_west" depart="0"/>
+
+</routes>

@@ -29,11 +29,6 @@ simple Train11p extends CBTCBaseApplLayer
         //which reproduces the legacy behaviour of holding the last WOM indefinitely.
         double womTimeout = default(0s) @unit(s);
 
-        //Cruising speed. Must stay below the vehicle's maxSpeed in the SUMO route file:
-        //the train only leaves the accelerating phase once it reaches cruiseSpeed - 1,
-        //so a value at or above maxSpeed means it never cruises and never stops at a station.
-        double cruiseSpeed = default(20);
-
         //Maps a position along the whole line to the SUMO edge carrying it, per train.
         //Needed where the line is split into several edges (e.g. a passing loop), because
         //the legacy stop logic assumes one edge whose offset is given by departurePoint.

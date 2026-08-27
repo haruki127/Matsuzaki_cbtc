@@ -23,7 +23,10 @@ private:
     std::vector<TrainStatusMessage> tsmsBeforeWSU; //stores TSMs received from trains at positions before the WSU's station
     std::vector<TrainStatusMessage> tsmsAfterWSU; //stores TSMs received from trains at positions after the WSU's station
 
+    std::vector<std::string> reverseTrains; //trains running towards smaller x
+
 private:
+    bool isReverseTrain(const std::string& trainId) const;
     void storeTSM(TrainStatusMessage tsm);
     void sortTSMs(std::vector<TrainStatusMessage>& tsms);
     double distToPrecTrain(TrainStatusMessage& tsm_T1, TrainStatusMessage& tsm_T2);

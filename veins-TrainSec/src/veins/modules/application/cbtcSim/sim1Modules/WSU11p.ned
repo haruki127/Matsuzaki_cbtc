@@ -19,6 +19,14 @@ import org.car2x.veins.modules.application.cbtcSim.base80211p.CBTCBaseApplLayer;
 
 simple WSU11p extends CBTCBaseApplLayer
 {
-    @class(veins::WSU11p);
-    @display("i=block/app2");
+    parameters:
+        @class(veins::WSU11p);
+        @display("i=block/app2");
+
+        //Trains listed here run towards smaller x, so for them the station ahead is the
+        //previous one in stationLocations and they approach this station from the +x side.
+        //Empty means every train runs towards larger x, which is what the original
+        //single-direction scenarios assume.
+        //  e.g. reverseTrains = "train_west"
+        string reverseTrains = default("");
 }
