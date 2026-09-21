@@ -3,28 +3,36 @@
   TS-JAM-JP-02 エッジ(線路)定義
 
   区間構成:
-  - 西側単線区間 (0m-2000m): E_west_E(東行) / E_west_W(西行) の対向2エッジ
-  - 駅C側線区間 (2000m-3000m): E_main(主本線) と E_loop(側線)の平行2線
-  - 東側単線区間 (3000m-5000m): E_east_E(東行) / E_east_W(西行) の対向2エッジ
+  - 西側単線区間 (0m-2000m): 線路1本を両方向で共有
+  - 駅部複線区間 (2000m-3000m): 東行き線と西行き線の2本
+  - 東側単線区間 (3000m-5000m): 線路1本を両方向で共有
 
-  最高速度: 18.06 m/s (= 65 km/h、小海線参考)
-  側線速度: 10 m/s (行き違い時の入線・出線速度想定)
+  spreadType="center" が単線化の要。これが無いと netconvert は方向ごとに
+  中心線を左右へずらして描くため、同じ区間に平行な2本の線路ができてしまう
+  (実際、当初これが抜けていて全区間が複線になっていた)。
+  center を指定すると両方向が同じ中心線に重なり、netconvert が双方向の対
+  (bidi) として認識する。= 1本の線路を両方向で共有する単線。
+
+  駅部の第2線だけは shape で y=20 へずらしてあるので、ここだけ線路が2本に
+  なる。方向ごとに線路が分かれた複線区間を表す。
+
+  最高速度: 18.06 m/s (= 65 km/h、小海線参考)。駅部も複線なので同速度。
 -->
 <edges>
     <!-- 西側単線区間 (駅A → 駅C西端) -->
-    <edge id="E_west_E" from="N_start" to="N_pw" numLanes="1" speed="18.06" allow="rail rail_urban rail_electric rail_fast" priority="1"/>
-    <edge id="E_west_W" from="N_pw" to="N_start" numLanes="1" speed="18.06" allow="rail rail_urban rail_electric rail_fast" priority="1"/>
+    <edge id="E_west_E" from="N_start" to="N_pw" numLanes="1" speed="18.06" allow="rail rail_urban rail_electric rail_fast" priority="1" spreadType="center"/>
+    <edge id="E_west_W" from="N_pw" to="N_start" numLanes="1" speed="18.06" allow="rail rail_urban rail_electric rail_fast" priority="1" spreadType="center"/>
 
-    <!-- 駅C 主本線 (東行・西行の1組の線路) -->
-    <edge id="E_main_E" from="N_pw" to="N_pe" numLanes="1" speed="18.06" allow="rail rail_urban rail_electric rail_fast" priority="2"/>
-    <edge id="E_main_W" from="N_pe" to="N_pw" numLanes="1" speed="18.06" allow="rail rail_urban rail_electric rail_fast" priority="2"/>
+    <!-- 駅部 東行き線 -->
+    <edge id="E_main_E" from="N_pw" to="N_pe" numLanes="1" speed="18.06" allow="rail rail_urban rail_electric rail_fast" priority="2" spreadType="center"/>
+    <edge id="E_main_W" from="N_pe" to="N_pw" numLanes="1" speed="18.06" allow="rail rail_urban rail_electric rail_fast" priority="2" spreadType="center"/>
 
-    <!-- 駅C 第2線 (複線化された駅部のもう一方の線路。主本線と平行、少し離れた位置に描画)
+    <!-- 駅部 西行き線 (複線化された駅部のもう一方の線路。y=20 へずらして2本にする)
          西行き列車はこちらを通る。複線化なので本線と同じ速度とする。 -->
-    <edge id="E_loop_E" from="N_pw" to="N_pe" numLanes="1" speed="18.06" allow="rail rail_urban rail_electric rail_fast" priority="1" shape="2000,20 3000,20"/>
-    <edge id="E_loop_W" from="N_pe" to="N_pw" numLanes="1" speed="18.06" allow="rail rail_urban rail_electric rail_fast" priority="1" shape="3000,20 2000,20"/>
+    <edge id="E_loop_E" from="N_pw" to="N_pe" numLanes="1" speed="18.06" allow="rail rail_urban rail_electric rail_fast" priority="1" spreadType="center" shape="2000,20 3000,20"/>
+    <edge id="E_loop_W" from="N_pe" to="N_pw" numLanes="1" speed="18.06" allow="rail rail_urban rail_electric rail_fast" priority="1" spreadType="center" shape="3000,20 2000,20"/>
 
     <!-- 東側単線区間 (駅C東端 → 駅B) -->
-    <edge id="E_east_E" from="N_pe" to="N_end" numLanes="1" speed="18.06" allow="rail rail_urban rail_electric rail_fast" priority="1"/>
-    <edge id="E_east_W" from="N_end" to="N_pe" numLanes="1" speed="18.06" allow="rail rail_urban rail_electric rail_fast" priority="1"/>
+    <edge id="E_east_E" from="N_pe" to="N_end" numLanes="1" speed="18.06" allow="rail rail_urban rail_electric rail_fast" priority="1" spreadType="center"/>
+    <edge id="E_east_W" from="N_end" to="N_pe" numLanes="1" speed="18.06" allow="rail rail_urban rail_electric rail_fast" priority="1" spreadType="center"/>
 </edges>
