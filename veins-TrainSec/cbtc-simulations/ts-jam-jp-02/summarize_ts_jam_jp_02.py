@@ -45,10 +45,10 @@ TRAIN_METRICS = [
     ('appl', 'firstWOMTimeoutTime', '初回TO時刻(s)', 0),
 ]
 
-# 妨害を受ける駅Cの地上局
+# 妨害を受ける中央駅の地上局
 WSU_METRICS = [
-    ('wsu[1].appl', 'generatedWOMs', '駅C送信WOM', 0),
-    ('wsu[1].appl', 'jammedMessages', '駅C遮断数', 0),
+    ('wsu[1].appl', 'generatedWOMs', '中央駅送信WOM', 0),
+    ('wsu[1].appl', 'jammedMessages', '中央駅遮断数', 0),
 ]
 
 
@@ -120,7 +120,7 @@ def print_table(title, metrics, module_of):
 
 series_keys = []
 
-print_table('駅C の地上局 (妨害対象)', WSU_METRICS,
+print_table('中央駅 の地上局 (妨害対象)', WSU_METRICS,
             lambda key: 'TSJamJP02.' + key[0])
 
 for node in NODES:

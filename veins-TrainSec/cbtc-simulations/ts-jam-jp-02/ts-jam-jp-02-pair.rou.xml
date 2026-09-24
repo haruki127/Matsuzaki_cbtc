@@ -2,11 +2,11 @@
 <!--
   TS-JAM-JP-02 列車編成: 同方向2本 (案2)
 
-  駅A→駅B へ先行列車と後続列車を続けて走らせる。
+  西駅→東駅 へ先行列車と後続列車を続けて走らせる。
   行き違いは発生しないが、後続列車の走行許可(LMA)は先行列車の位置から
   決まるため、妨害で先行列車が停止した場合に後続へ波及するかを見られる。
 
-  発車間隔 120秒: 先行が駅C(2,500m)付近に達した頃に後続が駅Aを出る。
+  発車間隔 120秒: 先行が中央駅(2,500m)付近に達した頃に後続が西駅を出る。
 -->
 <routes xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/routes_file.xsd">

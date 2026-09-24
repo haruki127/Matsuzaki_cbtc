@@ -19,7 +19,7 @@
   最高速度: 18.06 m/s (= 65 km/h、小海線参考)。駅部も複線なので同速度。
 -->
 <edges>
-    <!-- 西側単線区間 (駅A → 駅C西端) -->
+    <!-- 西側単線区間 (西駅 → 中央駅西端) -->
     <edge id="E_west_E" from="N_start" to="N_pw" numLanes="1" speed="18.06" allow="rail rail_urban rail_electric rail_fast" priority="1" spreadType="center"/>
     <edge id="E_west_W" from="N_pw" to="N_start" numLanes="1" speed="18.06" allow="rail rail_urban rail_electric rail_fast" priority="1" spreadType="center"/>
 
@@ -32,7 +32,7 @@
     <edge id="E_loop_E" from="N_pw" to="N_pe" numLanes="1" speed="18.06" allow="rail rail_urban rail_electric rail_fast" priority="1" spreadType="center" shape="2000,20 3000,20"/>
     <edge id="E_loop_W" from="N_pe" to="N_pw" numLanes="1" speed="18.06" allow="rail rail_urban rail_electric rail_fast" priority="1" spreadType="center" shape="3000,20 2000,20"/>
 
-    <!-- 東側単線区間 (駅C東端 → 駅B) -->
+    <!-- 東側単線区間 (中央駅東端 → 東駅) -->
     <edge id="E_east_E" from="N_pe" to="N_end" numLanes="1" speed="18.06" allow="rail rail_urban rail_electric rail_fast" priority="1" spreadType="center"/>
     <edge id="E_east_W" from="N_end" to="N_pe" numLanes="1" speed="18.06" allow="rail rail_urban rail_electric rail_fast" priority="1" spreadType="center"/>
 </edges>

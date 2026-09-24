@@ -2,11 +2,11 @@
 <!--
   TS-JAM-JP-02 列車ルート定義
 
-  路線: 駅A(0m) - 駅C(2,500m, 行き違い駅) - 駅B(5,000m) の単線
-  列車: 東行と西行が同時発車し、駅Cで行き違う
+  路線: 西駅(0m) - 中央駅(2,500m, 行き違い駅) - 東駅(5,000m) の単線
+  列車: 東行と西行が同時発車し、中央駅で行き違う
 
-    train_east : 駅A → 駅B  主本線 (E_west_E → E_main_E → E_east_E)
-    train_west : 駅B → 駅A  側線経由 (E_east_W → E_loop_W → E_west_W)
+    train_east : 西駅 → 東駅  主本線 (E_west_E → E_main_E → E_east_E)
+    train_west : 東駅 → 西駅  側線経由 (E_east_W → E_loop_W → E_west_W)
 
   車両諸元 (JR小海線 キハ110系を参考):
     length         20.0 m     車体長
