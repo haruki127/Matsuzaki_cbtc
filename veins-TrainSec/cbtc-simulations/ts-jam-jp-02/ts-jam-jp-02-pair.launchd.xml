@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
 
-<!-- TS-JAM-JP-02 launch config: 同方向2本 (案2) -->
+<!-- TS-JAM-JP-02 launch config: 同方向2本 (西→東) -->
 <launch>
     <copy file="ts-jam-jp-02.net.xml" />
     <copy file="ts-jam-jp-02-pair.rou.xml" />
