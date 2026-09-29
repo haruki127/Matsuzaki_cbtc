@@ -42,6 +42,9 @@ collisions.xml
 .metadata/
 .settings/
 *.launch
+# Qtenv(GUI)の個人設定。ウィンドウ位置や再生速度スライダーの値が入るため、
+# GUIを開くたびに変化する。追跡すると毎回差分が出るので除外する。
+.qtenvrc
 
 # --- Claude Code のマシン固有設定 ---
 .claude/settings.local.json
