@@ -6,10 +6,19 @@
 set -e
 cd "$(dirname "$0")"
 
-export OMNET=/c/sim/omnetpp-5.6.2
-export SUMO_HOME="/c/Program Files (x86)/Eclipse/Sumo"
+# --- 環境ごとの場所 ---
+# 環境変数で上書きできる。未設定ならこの環境の既定値を使うので、
+# 従来どおり何も設定せずに実行できる。別のPCでは自分の場所を設定する。
+export OMNET="${OMNET:-/c/sim/omnetpp-5.6.2}"
+export SUMO_HOME="${SUMO_HOME:-/c/Program Files (x86)/Eclipse/Sumo}"
 export PATH="$OMNET/bin:$OMNET/lib:$OMNET/tools/win64/mingw64/bin:$SUMO_HOME/bin:$PATH"
-PY="/c/Users/haruk/AppData/Local/Programs/Python/Python311/python.exe"
+
+# python は PATH から探す。見つからない場合は PYTHON で明示する。
+PY="${PYTHON:-$(command -v python || command -v python3 || true)}"
+if [ -z "$PY" ]; then
+  echo "エラー: python が見つかりません。環境変数 PYTHON で場所を指定してください。"
+  exit 1
+fi
 
 kill_daemon(){ local q; q=$(netstat -ano 2>/dev/null | grep ':9999' | grep -i LISTENING | awk '{print $NF}' | head -1);
   [ -n "$q" ] && taskkill //F //PID "$q" >/dev/null 2>&1 || true; }

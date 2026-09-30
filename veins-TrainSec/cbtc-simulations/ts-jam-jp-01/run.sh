@@ -8,8 +8,11 @@ set -e
 
 CFG="${1:-JP-J0-D0-baseline}"
 
-export OMNET=/c/sim/omnetpp-5.6.2
-export SUMO_HOME="/c/Program Files (x86)/Eclipse/Sumo"
+# --- 環境ごとの場所 ---
+# 環境変数で上書きできる。未設定ならこの環境の既定値を使うので、
+# 従来どおり何も設定せずに実行できる。別のPCでは自分の場所を設定する。
+export OMNET="${OMNET:-/c/sim/omnetpp-5.6.2}"
+export SUMO_HOME="${SUMO_HOME:-/c/Program Files (x86)/Eclipse/Sumo}"
 export PATH="$OMNET/bin:$OMNET/lib:$OMNET/tools/win64/mingw64/bin:$SUMO_HOME/bin:$PATH"
 
 cd "$(dirname "$0")"
