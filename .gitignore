@@ -49,6 +49,10 @@ collisions.xml
 # --- Claude Code のマシン固有設定 ---
 .claude/settings.local.json
 
+# --- 個人の作業ファイル ---
+# 本人が手元で作った下書き。リポジトリでは管理しない。
+TS-JAM-JP-02_実装.docx
+
 # --- OS が作るゴミファイル ---
 Thumbs.db
 desktop.ini
