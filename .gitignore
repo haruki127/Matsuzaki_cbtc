@@ -53,3 +53,8 @@ collisions.xml
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# --- Office が文書を開いている間だけ作るロックファイル ---
+# 例: ~$TS-JAM-JP-02_実装・実験結果報告書.docx (162バイトの隠しファイル)
+# Word/Excel を閉じると消える一時ファイルなので追跡しない。
+~$*
