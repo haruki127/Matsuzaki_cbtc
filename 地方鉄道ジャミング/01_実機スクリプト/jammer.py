@@ -26,8 +26,11 @@ jammer.py — TS-JAM-JP-02 実機ジャミング（やり方B）の妨害送信�
 """
 
 import argparse
+import csv
+import datetime
 import os
 import random
+import socket
 import subprocess
 import sys
 import tempfile
@@ -52,8 +55,24 @@ RANDOM_SLOT = 5.0        # s  ランダム妨害のスロット長
 RANDOM_P_ON = 0.5        # ランダム妨害のスロットON確率
 
 
+# 画面出力を実時刻つきでファイルにも残すための控え。main() で開く。
+_LOGFH = None
+
+
+def _ts() -> str:
+    """ミリ秒まで入れたローカル実時刻。受信側(Mac)と時計を突き合わせるのに使う。"""
+    return datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f")[:-3]
+
+
 def log(msg: str) -> None:
-    print(f"[jammer] {msg}", flush=True)
+    line = f"{_ts()} [jammer] {msg}"
+    print(line, flush=True)
+    if _LOGFH is not None:
+        try:
+            _LOGFH.write(line + "\n")
+            _LOGFH.flush()
+        except Exception:
+            pass
 
 
 def build_schedule(pattern: str, duration: float, rng: random.Random) -> list:
@@ -142,11 +161,38 @@ def confirm_shielded(assume_yes: bool) -> bool:
 
 
 def run_transmit(intervals: list, duration: float, device: str,
-                 tx_gain: int, freq: float, rng: random.Random) -> None:
-    """予定表に従い、ON 区間だけ hackrf_transfer を起動/停止して妨害波を出す。"""
+                 tx_gain: int, freq: float, rng: random.Random,
+                 events_path: str = "") -> None:
+    """予定表に従い、ON 区間だけ hackrf_transfer を起動/停止して妨害波を出す。
+
+    events_path を渡すと、各 ON の実送信 開始/停止 を「実時刻つき」で CSV に残す。
+    この CSV が、受信側(Mac)の記録と突き合わせる妨害トレースになる。
+    """
     if device and device == RX_HACKRF_SERIAL:
         log(f"ERROR: 指定シリアル {device} は受信担当(1台目)です。妨害用(2台目)を指定してください")
         sys.exit(1)
+
+    # 実時刻つきイベント CSV の準備（受信側とのレベル2突き合わせ素材）。
+    ev_fh = ev_writer = None
+    if events_path:
+        try:
+            ev_fh = open(events_path, "w", newline="", encoding="utf-8")
+            ev_writer = csv.writer(ev_fh)
+            ev_writer.writerow(["wallclock_iso", "epoch_s", "monotonic_s",
+                                "event", "interval_index",
+                                "planned_rel_start_s", "planned_rel_end_s"])
+        except Exception as e:
+            log(f"WARN: イベントCSVを開けませんでした: {e}")
+            ev_fh = ev_writer = None
+
+    def ev(event, idx="", rs="", re_="", mono0=None):
+        if ev_writer is None:
+            return
+        mono = time.monotonic() - mono0 if mono0 is not None else ""
+        ev_writer.writerow([_ts(), f"{time.time():.3f}",
+                            f"{mono:.3f}" if mono != "" else "",
+                            event, idx, rs, re_])
+        ev_fh.flush()
 
     tmpdir = tempfile.mkdtemp(prefix="jammer_")
     noise_file = os.path.join(tmpdir, "noise.cs8")
@@ -155,11 +201,14 @@ def run_transmit(intervals: list, duration: float, device: str,
     log(f"妨害周波数: {freq/1e9:.3f} GHz")
 
     t0 = time.monotonic()
+    log(f"妨害シーケンス開始（実時刻 {_ts()}）")
+    ev("SESSION_START", mono0=t0)
     for i, (s, e) in enumerate(intervals, 1):
         now = time.monotonic() - t0
         if s > now:
             time.sleep(s - now)
         log(f"ON #{i}: 送信開始 (t={s:.1f}s, {e - s:.1f}s間)")
+        ev("ON", i, f"{s:.1f}", f"{e:.1f}", mono0=t0)
         proc = subprocess.Popen(hackrf_cmd(noise_file, device, tx_gain, freq),
                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         try:
@@ -171,11 +220,16 @@ def run_transmit(intervals: list, duration: float, device: str,
             except subprocess.TimeoutExpired:
                 proc.kill()
         log(f"ON #{i}: 送信停止")
+        ev("OFF", i, f"{s:.1f}", f"{e:.1f}", mono0=t0)
 
     remain = duration - (time.monotonic() - t0)
     if remain > 0:
         time.sleep(remain)
+    ev("SESSION_END", mono0=t0)
     log("妨害シーケンス終了")
+    if ev_fh is not None:
+        ev_fh.close()
+        log(f"妨害イベントCSV: {events_path}")
 
 
 def main() -> None:
@@ -199,7 +253,30 @@ def main() -> None:
                     help="実際に送信する（電波暗箱内のみ）。指定しなければドライラン")
     ap.add_argument("--yes", action="store_true",
                     help="電波暗箱の確認をスキップ（自動実行用）")
+    ap.add_argument("--outdir", default=".",
+                    help="ログと妨害イベントCSVの出力先フォルダ (既定: カレント)")
     args = ap.parse_args()
+
+    # --- 実時刻つきの記録先を用意する。run_tag は実時刻。
+    #     画面出力を jammer_<時刻>_<pattern>.log に、ON/OFF を同名 .events.csv に残す。
+    global _LOGFH
+    run_tag = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+    try:
+        os.makedirs(args.outdir, exist_ok=True)
+    except Exception:
+        pass
+    base = os.path.join(args.outdir, f"jammer_{run_tag}_{args.pattern}")
+    log_path = base + ".log"
+    events_path = base + ".events.csv"
+    try:
+        _LOGFH = open(log_path, "w", encoding="utf-8")
+    except Exception:
+        _LOGFH = None
+
+    log(f"===== 妨害スクリプト起動 {_ts()} / host={socket.gethostname()} =====")
+    log(f"pattern={args.pattern} / duration={args.duration}s / freq={args.freq/1e9:.3f} GHz "
+        f"/ tx-gain={args.tx_gain} / seed={args.seed} / transmit={args.transmit}")
+    log(f"ログ: {log_path}")
 
     rng = random.Random(args.seed)
     intervals = build_schedule(args.pattern, args.duration, rng)
@@ -207,13 +284,15 @@ def main() -> None:
 
     if not args.transmit or args.dry_run:
         log("ドライラン（送信なし）。実送信は --transmit を付け、電波暗箱内で実行してください")
+        log("※ ドライランでは妨害イベントCSVは作られません（実送信時のみ）")
         return
 
     if not confirm_shielded(args.yes):
         log("中止しました（電波暗箱の確認が取れませんでした）")
         return
 
-    run_transmit(intervals, args.duration, args.device, args.tx_gain, args.freq, rng)
+    run_transmit(intervals, args.duration, args.device, args.tx_gain, args.freq, rng,
+                 events_path=events_path)
 
 
 if __name__ == "__main__":

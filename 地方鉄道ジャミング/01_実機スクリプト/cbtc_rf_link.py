@@ -36,6 +36,7 @@ womFile.csv から NORMAL / RANDOM_WOM_DELAY / RANDOM_LMA_OFFSET の3種を選�
 """
 
 import argparse
+import datetime
 import json
 import os
 import re
@@ -107,14 +108,47 @@ CFO_SAFE_HZ = 120e3
 
 # ══ 補助 ══════════════════════════════════════════════════════════════════
 
+# 画面に出す全出力を実時刻つきでファイルにも残すための控え。
+# main() の冒頭で run.log へ向けて開く（別PC・別時計での突き合わせ用に実時刻を刻む）。
+_LOGFH = None
+
+
+def _ts() -> str:
+    """ミリ秒まで入れたローカル実時刻。2台のUbuntuで時計を突き合わせるのに使う。"""
+    return datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f")[:-3]
+
+
+class _Tee:
+    """print() の出力を、元の画面とログファイルの両方へ流す。"""
+
+    def __init__(self, stream, fh):
+        self._stream = stream
+        self._fh = fh
+
+    def write(self, data):
+        self._stream.write(data)
+        try:
+            self._fh.write(data)
+        except Exception:
+            pass
+        return len(data)
+
+    def flush(self):
+        self._stream.flush()
+        try:
+            self._fh.flush()
+        except Exception:
+            pass
+
+
 def log(msg: str) -> None:
-    print(f"[cbtc_rf] {msg}", flush=True)
+    print(f"{_ts()} [cbtc_rf] {msg}", flush=True)
 
 
 def die(msg: str, hint: str = "") -> None:
-    print(f"[cbtc_rf] ERROR: {msg}", file=sys.stderr, flush=True)
+    print(f"{_ts()} [cbtc_rf] ERROR: {msg}", file=sys.stderr, flush=True)
     if hint:
-        print(f"[cbtc_rf]        → {hint}", file=sys.stderr, flush=True)
+        print(f"{_ts()} [cbtc_rf]        → {hint}", file=sys.stderr, flush=True)
     sys.exit(1)
 
 
@@ -659,7 +693,25 @@ def main() -> None:
         die(f"CSV が見つかりません: {csv_path}")
     args.work.mkdir(parents=True, exist_ok=True)
 
+    # --- 計測1回ぶんの記録をまとめる。run_tag は実時刻。別PCと突き合わせやすいよう
+    #     画面に出る全文を run_<時刻>.log に残し、条件と開始/終了時刻を meta.json に残す。
+    global _LOGFH
+    run_tag = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+    log_path = args.work / f"run_{run_tag}.log"
+    meta_path = args.work / f"run_{run_tag}_meta.json"
+    try:
+        _LOGFH = open(log_path, "w", encoding="utf-8")
+        sys.stdout = _Tee(sys.__stdout__, _LOGFH)
+        sys.stderr = _Tee(sys.__stderr__, _LOGFH)
+    except Exception:
+        _LOGFH = None
+
     t0 = time.time()
+    start_iso = _ts()
+    log(f"===== 計測開始 {start_iso} / host={socket.gethostname()} =====")
+    log(f"周波数 {FREQ/1e9:.4f} GHz / link={LINK_MODE} / LNA={RX_LNA} VGA={RX_VGA} "
+        f"/ per-type={args.per_type} / tx-rate={TX_RATE/1e6:.2f} MSPS")
+    log(f"ログ: {log_path}")
     preflight()
     sel = select_rows(csv_path, args.per_type)
     tx_file = build_tx_file(sel, args.work, csv_path, args.gap_samples, args.rebuild)
@@ -688,6 +740,38 @@ def main() -> None:
 
     rc = report(sel, got)
     log(f"所要時間 {time.time()-t0:.1f}s / 作業ディレクトリ {args.work}")
+
+    # 計測1回ぶんの条件と結果を meta.json に残す（開始/終了の実時刻・エポック秒も入れる。
+    # 攻撃側 jammer_events.csv とこのエポック秒で時刻を突き合わせる）。
+    meta = {
+        "host": socket.gethostname(),
+        "start_iso": start_iso,
+        "end_iso": _ts(),
+        "start_epoch": t0,
+        "end_epoch": time.time(),
+        "freq_hz": FREQ,
+        "link_mode": LINK_MODE,
+        "rx_lna": RX_LNA,
+        "rx_vga": RX_VGA,
+        "tx_rate_hz": TX_RATE,
+        "rx_rate_hz": RX_RATE,
+        "per_type": args.per_type,
+        "n_tx": len(sel),
+        "n_rx": len(got),
+        "csv": str(csv_path),
+        "work": str(args.work),
+        "pcap": str(args.work / "capture.pcap"),
+        "received_csv": str(args.work / "received.csv"),
+        "log": str(log_path),
+    }
+    try:
+        meta_path.write_text(json.dumps(meta, ensure_ascii=False, indent=2),
+                             encoding="utf-8")
+        log(f"条件メモ: {meta_path}")
+    except Exception as e:
+        log(f"WARN: meta.json を書けませんでした: {e}")
+    if _LOGFH is not None:
+        _LOGFH.flush()
     sys.exit(rc)
 
 
