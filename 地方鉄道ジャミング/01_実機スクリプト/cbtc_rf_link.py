@@ -483,28 +483,17 @@ def check_level(rx_path: Path) -> None:
 
 # ══ Phase 5: 復号と結果表示 ═══════════════════════════════════════════════
 
-def decode(rx_path: Path, work: Path, skip_sec: float) -> list:
-    log("--- Phase 5: 復号 ---")
-    cf32 = work / "rx_decim.cf32"
-    r = subprocess.run(
-        [sys.executable, str(RX_CONV), str(rx_path), str(cf32),
-         "--in-rate", str(RX_RATE), "--out-rate", str(TX_RATE),
-         "--skip-sec", str(skip_sec)],
-        capture_output=True, text=True)
-    if r.returncode != 0:
-        die(f"IQ 変換に失敗しました:\n{r.stdout}\n{r.stderr}")
-    for line in r.stdout.splitlines():
-        log("  " + line.replace("[rx_conv] ", ""))
+def _bridge_decode(cf32: Path, pcap: Path, logf: Path, budget_floor: float = 90.0) -> bool:
+    """cf32 ファイルを 1 回ぶんデコードし pcap とログを書く。完了したら True。
 
+    bridge の decode モードは終了しきらないことがある:
+      - 1 フレームも復号できないとアイドル終了の判定 (rx_n>0 前提) に入らない
+      - 入ったとしても tb.stop()/tb.wait() でハングし ZMQ ポートを掴んだまま残る
+    どちらの場合もプロセスの終了は待たず、ログの完了マーカーを見て切り上げる。
+    """
     kill_stale_bridges()
-    logf = work / "decode.log"
-    # bridge の decode モードは終了しきらないことがある:
-    #   - 1 フレームも復号できないとアイドル終了の判定 (rx_n>0 前提) に入らない
-    #   - 入ったとしても tb.stop()/tb.wait() でハングし ZMQ ポートを掴んだまま残る
-    # どちらの場合もプロセスの終了は待たず、ログの完了マーカーを見て切り上げる。
-    budget = max(90.0, os.path.getsize(cf32) / 8 / TX_RATE * 4 + 45)
+    budget = max(budget_floor, os.path.getsize(cf32) / 8 / TX_RATE * 4 + 45)
     done_re = re.compile(r"scheduler stalled|DONE\. RX_decoded=")
-    pcap = work / "capture.pcap"
     fh = open(logf, "w")
     proc = subprocess.Popen([sys.executable, str(BRIDGE), "--mode", "decode",
                              "--rx-file", str(cf32), "--samp-rate", str(TX_RATE),
@@ -533,12 +522,102 @@ def decode(rx_path: Path, work: Path, skip_sec: float) -> list:
                 pass
         fh.close()
     kill_stale_bridges()
-    if not finished:
-        log(f"WARN: 復号が {budget:.0f}s 以内に完了マーカーを出しませんでした")
+    return finished
 
+
+def decode(rx_path: Path, work: Path, skip_sec: float, run_tag: str = "",
+           window_sec: float = 0.0) -> list:
+    log("--- Phase 5: 復号 ---")
+    cf32 = work / "rx_decim.cf32"
+    r = subprocess.run(
+        [sys.executable, str(RX_CONV), str(rx_path), str(cf32),
+         "--in-rate", str(RX_RATE), "--out-rate", str(TX_RATE),
+         "--skip-sec", str(skip_sec)],
+        capture_output=True, text=True)
+    if r.returncode != 0:
+        die(f"IQ 変換に失敗しました:\n{r.stdout}\n{r.stderr}")
+    for line in r.stdout.splitlines():
+        log("  " + line.replace("[rx_conv] ", ""))
+
+    # 窓分割デコード（間欠/ランダム妨害の部分的な効きを見えるようにする）。
+    if window_sec and window_sec > 0:
+        return decode_windowed(cf32, work, skip_sec, run_tag, window_sec)
+
+    # 従来どおりの一括デコード。
+    logf = work / "decode.log"
+    # 同じ作業フォルダで計測を繰り返しても上書きしないよう、時刻タグを付ける。
+    pcap = work / (f"capture_{run_tag}.pcap" if run_tag else "capture.pcap")
+    finished = _bridge_decode(cf32, pcap, logf)
+    if not finished:
+        log("WARN: 復号が制限時間内に完了マーカーを出しませんでした")
     if pcap.exists() and pcap.stat().st_size > 0:
         log(f"  PCAP 出力: {pcap}")
     return parse_decoded(logf)
+
+
+def decode_windowed(cf32: Path, work: Path, skip_sec: float, run_tag: str,
+                    window_sec: float) -> list:
+    """cf32 を時間窓に区切り、窓ごとに独立したデコーダで復号する。
+
+    一括デコードでは、途中に強い妨害が1回入るとデコーダ(GNU Radio の
+    802.11p 受信)の同期・AGC が崩れ、その後の妨害していない区間のフレームまで
+    巻き添えで復号失敗する（前回 periodic/random が 0/90 になった主因）。
+    窓ごとにプロセスを立て直せば同期崩れは窓内に閉じ込められ、妨害していない
+    窓のフレームは残る。窓ごとの復号数を windows_<時刻>.csv に出力し、
+    「妨害スロットに受信が落ち込む」部分的な効きを可視化する素材にする。
+
+    注意: 窓境界をまたぐフレームは取りこぼし得る（窓を妨害スロット5秒より
+    十分大きく取るか、細かく見たいときは逆に小さくして窓数で補う）。窓の絶対
+    時刻は skip_sec=0 を受信開始とする相対秒。攻撃側 jammer events.csv(epoch秒)
+    との突き合わせは meta.json の start_epoch を基準にする。
+    """
+    import csv as _csv
+    tag = run_tag or datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+    BYTES_PER_SAMPLE = 8  # complex64 (float32 × 2)
+    total_samples = os.path.getsize(cf32) // BYTES_PER_SAMPLE
+    win_samples = max(1, int(round(window_sec * TX_RATE)))
+    n_win = (total_samples + win_samples - 1) // win_samples
+    log(f"--- 窓分割デコード: 窓長 {window_sec:.2f}s × {n_win} 窓 "
+        f"(全{total_samples/TX_RATE:.1f}s) ---")
+
+    wdir = work / f"windows_{tag}"
+    wdir.mkdir(exist_ok=True)
+    all_frames: list = []
+    rows: list = []
+    with open(cf32, "rb") as src:
+        for i in range(n_win):
+            src.seek(i * win_samples * BYTES_PER_SAMPLE)
+            chunk = src.read(win_samples * BYTES_PER_SAMPLE)
+            if not chunk:
+                break
+            cpath = wdir / f"win_{i:03d}.cf32"
+            lpath = wdir / f"win_{i:03d}.log"
+            ppath = wdir / f"win_{i:03d}.pcap"
+            cpath.write_bytes(chunk)
+            _bridge_decode(cpath, ppath, lpath, budget_floor=30.0)
+            frames = parse_decoded(lpath)
+            t0 = skip_sec + i * window_sec
+            t1 = t0 + window_sec
+            for fr in frames:
+                fr = dict(fr)
+                fr["decodeWindow"] = i
+                fr["winStartSec"] = round(t0, 3)
+                all_frames.append(fr)
+            rows.append((i, round(t0, 3), round(t1, 3), len(frames)))
+            log(f"  窓 {i:03d}  {t0:6.1f}-{t1:6.1f}s : 復号 {len(frames)} 件")
+            # IQ スライスは大きいので消す（ログと pcap は残す）。
+            try:
+                cpath.unlink()
+            except OSError:
+                pass
+
+    wcsv = work / f"windows_{tag}.csv"
+    with open(wcsv, "w", newline="", encoding="utf-8") as f:
+        w = _csv.writer(f)
+        w.writerow(["window_index", "t_start_s", "t_end_s", "n_decoded"])
+        w.writerows(rows)
+    log(f"窓ごとの復号数を保存: {wcsv}（{len(rows)} 窓, 合計 {len(all_frames)} 件）")
+    return all_frames
 
 
 def parse_decoded(logf: Path) -> list:
@@ -565,9 +644,10 @@ def parse_decoded(logf: Path) -> list:
     return out
 
 
-def save_received_csv(got: list, work) -> "object":
+def save_received_csv(got: list, work, run_tag: str = "") -> "object":
     """復号で得た受信フレーム(辞書リスト)を CSV に保存する。"""
-    path = work / "received.csv"
+    # 同じ作業フォルダで計測を繰り返しても上書きしないよう、時刻タグを付ける。
+    path = work / (f"received_{run_tag}.csv" if run_tag else "received.csv")
     if got:
         pd.DataFrame(got).to_csv(path, index=False, encoding="utf-8")
     else:
@@ -652,6 +732,13 @@ def main() -> None:
                     help=f"HackRF VGA ゲイン dB (既定: 有線 {RX_VGA} / OTA {OTA_VGA})")
     ap.add_argument("--rebuild", action="store_true", help="OFDM フレームを作り直す")
     ap.add_argument("--recalibrate", action="store_true", help="周波数校正をやり直す")
+    ap.add_argument("--decode-window", type=float, default=0.0,
+                    help="0より大きいと受信を指定秒の窓に区切って窓ごとに独立復号する。"
+                         "途中の強い妨害でデコーダ同期が崩れても窓内に閉じ込め、"
+                         "妨害していない窓のフレームが巻き添えで落ちるのを防ぐ"
+                         "（間欠/ランダム妨害の『部分的な効き』を見えるようにする）。"
+                         "妨害スロット5秒に合わせるなら 5、細かく見るなら 1〜2 を推奨。"
+                         "0（既定）は従来どおり一括復号。")
     args = ap.parse_args()
 
     FREQ = args.freq
@@ -733,9 +820,9 @@ def main() -> None:
     # TX 活性化直後の過渡出力（データより約9 dB 強い）を含む先頭を捨てる。
     # 先頭の無音ギャップの途中までで切れば、1フレーム目は必ず残る。
     skip = TX_LEAD_SEC + (args.gap_samples / TX_RATE) * 0.5
-    got = decode(rx_file, args.work, skip)
+    got = decode(rx_file, args.work, skip, run_tag, args.decode_window)
 
-    rx_csv = save_received_csv(got, args.work)
+    rx_csv = save_received_csv(got, args.work, run_tag)
     log(f"受信フレームをCSV保存: {rx_csv} ({len(got)} 行)")
 
     rc = report(sel, got)
@@ -760,8 +847,13 @@ def main() -> None:
         "n_rx": len(got),
         "csv": str(csv_path),
         "work": str(args.work),
-        "pcap": str(args.work / "capture.pcap"),
-        "received_csv": str(args.work / "received.csv"),
+        "decode_window_sec": args.decode_window,
+        "pcap": (str(args.work / f"windows_{run_tag}")
+                 if args.decode_window and args.decode_window > 0
+                 else str(args.work / f"capture_{run_tag}.pcap")),
+        "windows_csv": (str(args.work / f"windows_{run_tag}.csv")
+                        if args.decode_window and args.decode_window > 0 else ""),
+        "received_csv": str(rx_csv),
         "log": str(log_path),
     }
     try:
