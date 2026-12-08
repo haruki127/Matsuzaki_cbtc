@@ -208,6 +208,15 @@ protected:
     bool jammingCurrentSlotActive;   //RANDOM: whether the current slot is jamming (ON)
     uint32_t jammedMessages; //number of outgoing messages suppressed by jamming
 
+    //TRACE (J4): replay a real-device measured link outage trace so the simulated train
+    //reacts to the interference pattern actually observed on the SDR rig, instead of an
+    //idealized model. Each row is a jammed interval in seconds relative to jammingStartTime
+    //with its own drop probability (measured per-window reception; 1.0 = full outage).
+    std::string jammingTraceFile;    //TRACE: path to the trace CSV (start_s,end_s,drop_prob)
+    struct JamInterval { double start; double end; double dropProb; };
+    std::vector<JamInterval> jammingTrace;
+    void loadJammingTrace(const std::string& path); //fills jammingTrace from the CSV
+
 
 
     /* WSA settings */

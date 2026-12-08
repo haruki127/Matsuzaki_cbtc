@@ -23,6 +23,7 @@
 #include "veins/modules/application/cbtcSim/base80211p/CBTCBaseApplLayer.h"
 
 #include <cmath>
+#include <fstream>
 #include <sstream>
 
 using namespace veins;
@@ -95,6 +96,10 @@ void CBTCBaseApplLayer::initialize(int stage)
         jammingCurrentSlot = -1;
         jammingCurrentSlotActive = false;
         jammedMessages = 0;
+        jammingTraceFile = par("jammingTraceFile").stdstringValue();
+        if (jammingPattern.compare("TRACE") == 0) {
+            loadJammingTrace(jammingTraceFile);
+        }
 
 
 
@@ -295,6 +300,18 @@ bool CBTCBaseApplLayer::isJammed(simtime_t t)
     if (t < jammingStartTime) return false;
     if (jammingEndTime >= SIMTIME_ZERO && t > jammingEndTime) return false;
 
+    // TRACE (J4): replay a real measured outage trace. Drop with the per-interval
+    // probability if t falls in a jammed interval; otherwise the link is clear.
+    if (jammingPattern.compare("TRACE") == 0) {
+        double rel = (t - jammingStartTime).dbl();
+        for (size_t k = 0; k < jammingTrace.size(); ++k) {
+            if (rel >= jammingTrace[k].start && rel < jammingTrace[k].end) {
+                return dblrand() < jammingTrace[k].dropProb;
+            }
+        }
+        return false; // outside every jammed interval -> not jammed
+    }
+
     bool active;
     if (jammingPattern.compare("CONTINUOUS") == 0) {          // J1
         active = true;
@@ -335,6 +352,41 @@ bool CBTCBaseApplLayer::isJammed(simtime_t t)
     // Intensity (weak<mid<strong): probability a message is lost while jamming is active.
     // dblrand() uses OMNeT++'s RNG so results are reproducible via seed-set (research plan 15.2).
     return dblrand() < jammingDropProbability;
+}
+
+// Load a real-device outage trace (TRACE / J4). CSV rows: start_s,end_s,drop_prob
+// (seconds relative to jammingStartTime). Lines starting with '#' and a header line
+// whose first field is non-numeric are skipped. Produced by make_trace.py from the
+// attacker jammer events.csv aligned to simulation time.
+void CBTCBaseApplLayer::loadJammingTrace(const std::string& path)
+{
+    jammingTrace.clear();
+    if (path.empty()) {
+        throw cRuntimeError("jammingPattern=TRACE but jammingTraceFile is empty");
+    }
+    std::ifstream in(path.c_str());
+    if (!in.is_open()) {
+        throw cRuntimeError("cannot open jammingTraceFile '%s'", path.c_str());
+    }
+    std::string line;
+    while (std::getline(in, line)) {
+        if (line.empty() || line[0] == '#') continue;
+        for (size_t i = 0; i < line.size(); ++i) {
+            if (line[i] == ',') line[i] = ' ';
+        }
+        std::istringstream ss(line);
+        double s, e, p;
+        if (!(ss >> s >> e >> p)) continue; // header or malformed row -> skip
+        if (e > s) {
+            JamInterval iv; iv.start = s; iv.end = e; iv.dropProb = p;
+            jammingTrace.push_back(iv);
+        }
+    }
+    EV << "CBTC jamming TRACE loaded: " << jammingTrace.size()
+       << " intervals from " << path << "\n";
+    if (jammingTrace.empty()) {
+        throw cRuntimeError("jammingTraceFile '%s' had no usable intervals", path.c_str());
+    }
 }
 
 void CBTCBaseApplLayer::handleLowerMsg(cMessage* msg)

@@ -87,7 +87,7 @@ simple CBTCBaseApplLayer like IBaseApplLayer
         //During the active jamming window that node's outgoing messages
         //(e.g. the WOM carrying stop-position/LMA info) are not delivered,
         //modelling "stop-position info cannot be received" (research plan 10.2).
-        string jammingPattern = default("NONE");           //NONE | CONTINUOUS(J1) | PERIODIC(J2) | RANDOM(J3)
+        string jammingPattern = default("NONE");           //NONE | CONTINUOUS(J1) | PERIODIC(J2) | RANDOM(J3) | TRACE(J4)
         double jammingStartTime = default(0s) @unit(s);    //start of the jamming window
         double jammingEndTime = default(-1s) @unit(s);     //end of the jamming window; <0 = until end of simulation
         double jammingOnDuration = default(1s) @unit(s);   //PERIODIC: length of the ON (jamming) phase
@@ -98,6 +98,10 @@ simple CBTCBaseApplLayer like IBaseApplLayer
         //Set jammingSlotDuration = 0s to restore the legacy per-message behaviour.
         double jammingSlotDuration = default(5s) @unit(s); //RANDOM: slot length; 0s = legacy per-message randomness
         double jammingSlotOnProbability = default(0.5);    //RANDOM: probability that a given slot is jamming (ON)
+        //TRACE(J4) only: replay a real-device measured outage trace. CSV rows "start_s,end_s,drop_prob"
+        //give jammed intervals (seconds relative to jammingStartTime) each with its own drop probability.
+        //Lets the simulated train react to the interference actually measured on the SDR rig.
+        string jammingTraceFile = default("");             //TRACE: path to the trace CSV
 
 
 
