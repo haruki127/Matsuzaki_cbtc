@@ -131,102 +131,113 @@ hr{border:none;border-top:1px solid #ddd;margin:1.8em 0}
 <rect x="100" y="8" width="13" height="13" fill="#4C6FBF"/><text x="118" y="19" font-size="12" fill="#333">sim WOM到達率</text>
 <rect x="255" y="8" width="13" height="13" fill="#E08A2B"/><text x="273" y="19" font-size="12" fill="#333">実機 復号率</text>
 </svg><figcaption class="cap">間欠妨害（周期・ランダム）は sim と実機がほぼ一致。連続だけが乖離し、sim の100%遮断に対し実機は14.4%が漏れて届いた。</figcaption></figure>
-<figure class="fig"><figcaption class="figtitle">図3. 窓ごと復号プロファイル（2秒窓×25・各妨害の指紋）</figcaption><svg viewBox="0 0 640 320" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif">
-<line x1="85" y1="92" x2="610" y2="92" stroke="#ccc"/>
-<line x1="85" y1="40.0" x2="610" y2="40.0" stroke="#eee"/>
-<text x="75" y="96.0" font-size="10" fill="#aaa" text-anchor="end">0</text>
-<text x="75" y="44.0" font-size="10" fill="#aaa" text-anchor="end">4</text>
-<text x="75" y="27.0" font-size="13" fill="#333" text-anchor="end" font-weight="bold">連続</text>
-<polyline points="85.0,92.0 106.9,92.0 128.8,66.0 150.6,79.0 172.5,66.0 194.4,92.0 216.2,79.0 238.1,92.0 260.0,92.0 281.9,92.0 303.8,79.0 325.6,79.0 347.5,79.0 369.4,92.0 391.2,79.0 413.1,79.0 435.0,79.0 456.9,92.0 478.8,92.0 500.6,92.0 522.5,92.0 544.4,92.0 566.2,92.0 588.1,79.0 610.0,92.0" fill="none" stroke="#7a7a7a" stroke-width="2"/>
-<circle cx="85.0" cy="92.0" r="2.2" fill="#7a7a7a"/>
-<circle cx="106.9" cy="92.0" r="2.2" fill="#7a7a7a"/>
-<circle cx="128.8" cy="66.0" r="2.2" fill="#7a7a7a"/>
-<circle cx="150.6" cy="79.0" r="2.2" fill="#7a7a7a"/>
-<circle cx="172.5" cy="66.0" r="2.2" fill="#7a7a7a"/>
-<circle cx="194.4" cy="92.0" r="2.2" fill="#7a7a7a"/>
-<circle cx="216.2" cy="79.0" r="2.2" fill="#7a7a7a"/>
-<circle cx="238.1" cy="92.0" r="2.2" fill="#7a7a7a"/>
-<circle cx="260.0" cy="92.0" r="2.2" fill="#7a7a7a"/>
-<circle cx="281.9" cy="92.0" r="2.2" fill="#7a7a7a"/>
-<circle cx="303.8" cy="79.0" r="2.2" fill="#7a7a7a"/>
-<circle cx="325.6" cy="79.0" r="2.2" fill="#7a7a7a"/>
-<circle cx="347.5" cy="79.0" r="2.2" fill="#7a7a7a"/>
-<circle cx="369.4" cy="92.0" r="2.2" fill="#7a7a7a"/>
-<circle cx="391.2" cy="79.0" r="2.2" fill="#7a7a7a"/>
-<circle cx="413.1" cy="79.0" r="2.2" fill="#7a7a7a"/>
-<circle cx="435.0" cy="79.0" r="2.2" fill="#7a7a7a"/>
-<circle cx="456.9" cy="92.0" r="2.2" fill="#7a7a7a"/>
-<circle cx="478.8" cy="92.0" r="2.2" fill="#7a7a7a"/>
-<circle cx="500.6" cy="92.0" r="2.2" fill="#7a7a7a"/>
-<circle cx="522.5" cy="92.0" r="2.2" fill="#7a7a7a"/>
-<circle cx="544.4" cy="92.0" r="2.2" fill="#7a7a7a"/>
-<circle cx="566.2" cy="92.0" r="2.2" fill="#7a7a7a"/>
-<circle cx="588.1" cy="79.0" r="2.2" fill="#7a7a7a"/>
-<circle cx="610.0" cy="92.0" r="2.2" fill="#7a7a7a"/>
-<line x1="85" y1="187" x2="610" y2="187" stroke="#ccc"/>
-<line x1="85" y1="135.0" x2="610" y2="135.0" stroke="#eee"/>
-<text x="75" y="191.0" font-size="10" fill="#aaa" text-anchor="end">0</text>
-<text x="75" y="139.0" font-size="10" fill="#aaa" text-anchor="end">4</text>
-<text x="75" y="122.0" font-size="13" fill="#333" text-anchor="end" font-weight="bold">周期</text>
-<polyline points="85.0,187.0 106.9,187.0 128.8,161.0 150.6,135.0 172.5,135.0 194.4,174.0 216.2,187.0 238.1,174.0 260.0,135.0 281.9,135.0 303.8,161.0 325.6,187.0 347.5,174.0 369.4,148.0 391.2,135.0 413.1,174.0 435.0,174.0 456.9,174.0 478.8,135.0 500.6,135.0 522.5,161.0 544.4,187.0 566.2,174.0 588.1,135.0 610.0,187.0" fill="none" stroke="#4C6FBF" stroke-width="2"/>
-<circle cx="85.0" cy="187.0" r="2.2" fill="#4C6FBF"/>
-<circle cx="106.9" cy="187.0" r="2.2" fill="#4C6FBF"/>
-<circle cx="128.8" cy="161.0" r="2.2" fill="#4C6FBF"/>
-<circle cx="150.6" cy="135.0" r="2.2" fill="#4C6FBF"/>
-<circle cx="172.5" cy="135.0" r="2.2" fill="#4C6FBF"/>
-<circle cx="194.4" cy="174.0" r="2.2" fill="#4C6FBF"/>
-<circle cx="216.2" cy="187.0" r="2.2" fill="#4C6FBF"/>
-<circle cx="238.1" cy="174.0" r="2.2" fill="#4C6FBF"/>
-<circle cx="260.0" cy="135.0" r="2.2" fill="#4C6FBF"/>
-<circle cx="281.9" cy="135.0" r="2.2" fill="#4C6FBF"/>
-<circle cx="303.8" cy="161.0" r="2.2" fill="#4C6FBF"/>
-<circle cx="325.6" cy="187.0" r="2.2" fill="#4C6FBF"/>
-<circle cx="347.5" cy="174.0" r="2.2" fill="#4C6FBF"/>
-<circle cx="369.4" cy="148.0" r="2.2" fill="#4C6FBF"/>
-<circle cx="391.2" cy="135.0" r="2.2" fill="#4C6FBF"/>
-<circle cx="413.1" cy="174.0" r="2.2" fill="#4C6FBF"/>
-<circle cx="435.0" cy="174.0" r="2.2" fill="#4C6FBF"/>
-<circle cx="456.9" cy="174.0" r="2.2" fill="#4C6FBF"/>
-<circle cx="478.8" cy="135.0" r="2.2" fill="#4C6FBF"/>
-<circle cx="500.6" cy="135.0" r="2.2" fill="#4C6FBF"/>
-<circle cx="522.5" cy="161.0" r="2.2" fill="#4C6FBF"/>
-<circle cx="544.4" cy="187.0" r="2.2" fill="#4C6FBF"/>
-<circle cx="566.2" cy="174.0" r="2.2" fill="#4C6FBF"/>
-<circle cx="588.1" cy="135.0" r="2.2" fill="#4C6FBF"/>
-<circle cx="610.0" cy="187.0" r="2.2" fill="#4C6FBF"/>
-<line x1="85" y1="282" x2="610" y2="282" stroke="#ccc"/>
-<line x1="85" y1="230.0" x2="610" y2="230.0" stroke="#eee"/>
-<text x="75" y="286.0" font-size="10" fill="#aaa" text-anchor="end">0</text>
-<text x="75" y="234.0" font-size="10" fill="#aaa" text-anchor="end">4</text>
-<text x="75" y="217.0" font-size="13" fill="#333" text-anchor="end" font-weight="bold">ランダム</text>
-<polyline points="85.0,282.0 106.9,282.0 128.8,282.0 150.6,282.0 172.5,230.0 194.4,230.0 216.2,243.0 238.1,282.0 260.0,282.0 281.9,243.0 303.8,230.0 325.6,243.0 347.5,282.0 369.4,256.0 391.2,269.0 413.1,269.0 435.0,282.0 456.9,230.0 478.8,230.0 500.6,230.0 522.5,243.0 544.4,230.0 566.2,230.0 588.1,243.0 610.0,269.0" fill="none" stroke="#E08A2B" stroke-width="2"/>
-<circle cx="85.0" cy="282.0" r="2.2" fill="#E08A2B"/>
-<circle cx="106.9" cy="282.0" r="2.2" fill="#E08A2B"/>
-<circle cx="128.8" cy="282.0" r="2.2" fill="#E08A2B"/>
-<circle cx="150.6" cy="282.0" r="2.2" fill="#E08A2B"/>
-<circle cx="172.5" cy="230.0" r="2.2" fill="#E08A2B"/>
-<circle cx="194.4" cy="230.0" r="2.2" fill="#E08A2B"/>
-<circle cx="216.2" cy="243.0" r="2.2" fill="#E08A2B"/>
-<circle cx="238.1" cy="282.0" r="2.2" fill="#E08A2B"/>
-<circle cx="260.0" cy="282.0" r="2.2" fill="#E08A2B"/>
-<circle cx="281.9" cy="243.0" r="2.2" fill="#E08A2B"/>
-<circle cx="303.8" cy="230.0" r="2.2" fill="#E08A2B"/>
-<circle cx="325.6" cy="243.0" r="2.2" fill="#E08A2B"/>
-<circle cx="347.5" cy="282.0" r="2.2" fill="#E08A2B"/>
-<circle cx="369.4" cy="256.0" r="2.2" fill="#E08A2B"/>
-<circle cx="391.2" cy="269.0" r="2.2" fill="#E08A2B"/>
-<circle cx="413.1" cy="269.0" r="2.2" fill="#E08A2B"/>
-<circle cx="435.0" cy="282.0" r="2.2" fill="#E08A2B"/>
-<circle cx="456.9" cy="230.0" r="2.2" fill="#E08A2B"/>
-<circle cx="478.8" cy="230.0" r="2.2" fill="#E08A2B"/>
-<circle cx="500.6" cy="230.0" r="2.2" fill="#E08A2B"/>
-<circle cx="522.5" cy="243.0" r="2.2" fill="#E08A2B"/>
-<circle cx="544.4" cy="230.0" r="2.2" fill="#E08A2B"/>
-<circle cx="566.2" cy="230.0" r="2.2" fill="#E08A2B"/>
-<circle cx="588.1" cy="243.0" r="2.2" fill="#E08A2B"/>
-<circle cx="610.0" cy="269.0" r="2.2" fill="#E08A2B"/>
-<text x="347.5" y="314" font-size="11" fill="#555" text-anchor="middle">2秒窓 (計測開始〜約50秒 ／ クリーン時 最大4本/窓)</text>
-</svg><figcaption class="cap">連続＝全窓にわたり0〜2本と一様に低い（完全な0ではない）。周期＝約5窓(10秒)ごとに谷と山が交代（5秒ON/5秒OFFの指紋）。ランダム＝不規則な山谷。</figcaption></figure>
+<figure class="fig"><figcaption class="figtitle">図3. 窓ごと復号プロファイル：実機 vs シミュレーション（2秒窓×25）</figcaption><svg viewBox="0 0 640 350" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif">
+<line x1="85" y1="20" x2="111" y2="20" stroke="#333" stroke-width="2"/>
+<circle cx="98" cy="20" r="2.2" fill="#333"/>
+<text x="117" y="24" font-size="12" fill="#333">実機 復号数/窓</text>
+<line x1="255" y1="20" x2="281" y2="20" stroke="#4C6FBF" stroke-width="1.8" stroke-dasharray="5,4"/>
+<text x="287" y="24" font-size="12" fill="#333">sim 期待到達水準（到達率×4本）</text>
+<line x1="85" y1="100" x2="600" y2="100" stroke="#ccc"/>
+<line x1="85" y1="48.0" x2="600" y2="48.0" stroke="#eee"/>
+<text x="75" y="104.0" font-size="10" fill="#aaa" text-anchor="end">0</text>
+<text x="75" y="52.0" font-size="10" fill="#aaa" text-anchor="end">4</text>
+<text x="75" y="41.0" font-size="13" fill="#333" text-anchor="end" font-weight="bold">連続</text>
+<line x1="85" y1="100.0" x2="600" y2="100.0" stroke="#4C6FBF" stroke-width="1.8" stroke-dasharray="5,4"/>
+<text x="603" y="112.0" font-size="10" fill="#4C6FBF">sim 0</text>
+<polyline points="85.0,100.0 106.5,100.0 127.9,74.0 149.4,87.0 170.8,74.0 192.3,100.0 213.8,87.0 235.2,100.0 256.7,100.0 278.1,100.0 299.6,87.0 321.0,87.0 342.5,87.0 364.0,100.0 385.4,87.0 406.9,87.0 428.3,87.0 449.8,100.0 471.2,100.0 492.7,100.0 514.2,100.0 535.6,100.0 557.1,100.0 578.5,87.0 600.0,100.0" fill="none" stroke="#333" stroke-width="2"/>
+<circle cx="85.0" cy="100.0" r="2.2" fill="#333"/>
+<circle cx="106.5" cy="100.0" r="2.2" fill="#333"/>
+<circle cx="127.9" cy="74.0" r="2.2" fill="#333"/>
+<circle cx="149.4" cy="87.0" r="2.2" fill="#333"/>
+<circle cx="170.8" cy="74.0" r="2.2" fill="#333"/>
+<circle cx="192.3" cy="100.0" r="2.2" fill="#333"/>
+<circle cx="213.8" cy="87.0" r="2.2" fill="#333"/>
+<circle cx="235.2" cy="100.0" r="2.2" fill="#333"/>
+<circle cx="256.7" cy="100.0" r="2.2" fill="#333"/>
+<circle cx="278.1" cy="100.0" r="2.2" fill="#333"/>
+<circle cx="299.6" cy="87.0" r="2.2" fill="#333"/>
+<circle cx="321.0" cy="87.0" r="2.2" fill="#333"/>
+<circle cx="342.5" cy="87.0" r="2.2" fill="#333"/>
+<circle cx="364.0" cy="100.0" r="2.2" fill="#333"/>
+<circle cx="385.4" cy="87.0" r="2.2" fill="#333"/>
+<circle cx="406.9" cy="87.0" r="2.2" fill="#333"/>
+<circle cx="428.3" cy="87.0" r="2.2" fill="#333"/>
+<circle cx="449.8" cy="100.0" r="2.2" fill="#333"/>
+<circle cx="471.2" cy="100.0" r="2.2" fill="#333"/>
+<circle cx="492.7" cy="100.0" r="2.2" fill="#333"/>
+<circle cx="514.2" cy="100.0" r="2.2" fill="#333"/>
+<circle cx="535.6" cy="100.0" r="2.2" fill="#333"/>
+<circle cx="557.1" cy="100.0" r="2.2" fill="#333"/>
+<circle cx="578.5" cy="87.0" r="2.2" fill="#333"/>
+<circle cx="600.0" cy="100.0" r="2.2" fill="#333"/>
+<line x1="85" y1="195" x2="600" y2="195" stroke="#ccc"/>
+<line x1="85" y1="143.0" x2="600" y2="143.0" stroke="#eee"/>
+<text x="75" y="199.0" font-size="10" fill="#aaa" text-anchor="end">0</text>
+<text x="75" y="147.0" font-size="10" fill="#aaa" text-anchor="end">4</text>
+<text x="75" y="136.0" font-size="13" fill="#333" text-anchor="end" font-weight="bold">周期</text>
+<line x1="85" y1="169.0" x2="600" y2="169.0" stroke="#4C6FBF" stroke-width="1.8" stroke-dasharray="5,4"/>
+<text x="603" y="173.0" font-size="10" fill="#4C6FBF">sim 2</text>
+<polyline points="85.0,195.0 106.5,195.0 127.9,169.0 149.4,143.0 170.8,143.0 192.3,182.0 213.8,195.0 235.2,182.0 256.7,143.0 278.1,143.0 299.6,169.0 321.0,195.0 342.5,182.0 364.0,156.0 385.4,143.0 406.9,182.0 428.3,182.0 449.8,182.0 471.2,143.0 492.7,143.0 514.2,169.0 535.6,195.0 557.1,182.0 578.5,143.0 600.0,195.0" fill="none" stroke="#333" stroke-width="2"/>
+<circle cx="85.0" cy="195.0" r="2.2" fill="#333"/>
+<circle cx="106.5" cy="195.0" r="2.2" fill="#333"/>
+<circle cx="127.9" cy="169.0" r="2.2" fill="#333"/>
+<circle cx="149.4" cy="143.0" r="2.2" fill="#333"/>
+<circle cx="170.8" cy="143.0" r="2.2" fill="#333"/>
+<circle cx="192.3" cy="182.0" r="2.2" fill="#333"/>
+<circle cx="213.8" cy="195.0" r="2.2" fill="#333"/>
+<circle cx="235.2" cy="182.0" r="2.2" fill="#333"/>
+<circle cx="256.7" cy="143.0" r="2.2" fill="#333"/>
+<circle cx="278.1" cy="143.0" r="2.2" fill="#333"/>
+<circle cx="299.6" cy="169.0" r="2.2" fill="#333"/>
+<circle cx="321.0" cy="195.0" r="2.2" fill="#333"/>
+<circle cx="342.5" cy="182.0" r="2.2" fill="#333"/>
+<circle cx="364.0" cy="156.0" r="2.2" fill="#333"/>
+<circle cx="385.4" cy="143.0" r="2.2" fill="#333"/>
+<circle cx="406.9" cy="182.0" r="2.2" fill="#333"/>
+<circle cx="428.3" cy="182.0" r="2.2" fill="#333"/>
+<circle cx="449.8" cy="182.0" r="2.2" fill="#333"/>
+<circle cx="471.2" cy="143.0" r="2.2" fill="#333"/>
+<circle cx="492.7" cy="143.0" r="2.2" fill="#333"/>
+<circle cx="514.2" cy="169.0" r="2.2" fill="#333"/>
+<circle cx="535.6" cy="195.0" r="2.2" fill="#333"/>
+<circle cx="557.1" cy="182.0" r="2.2" fill="#333"/>
+<circle cx="578.5" cy="143.0" r="2.2" fill="#333"/>
+<circle cx="600.0" cy="195.0" r="2.2" fill="#333"/>
+<line x1="85" y1="290" x2="600" y2="290" stroke="#ccc"/>
+<line x1="85" y1="238.0" x2="600" y2="238.0" stroke="#eee"/>
+<text x="75" y="294.0" font-size="10" fill="#aaa" text-anchor="end">0</text>
+<text x="75" y="242.0" font-size="10" fill="#aaa" text-anchor="end">4</text>
+<text x="75" y="231.0" font-size="13" fill="#333" text-anchor="end" font-weight="bold">ランダム</text>
+<line x1="85" y1="264.0" x2="600" y2="264.0" stroke="#4C6FBF" stroke-width="1.8" stroke-dasharray="5,4"/>
+<text x="603" y="268.0" font-size="10" fill="#4C6FBF">sim 2</text>
+<polyline points="85.0,290.0 106.5,290.0 127.9,290.0 149.4,290.0 170.8,238.0 192.3,238.0 213.8,251.0 235.2,290.0 256.7,290.0 278.1,251.0 299.6,238.0 321.0,251.0 342.5,290.0 364.0,264.0 385.4,277.0 406.9,277.0 428.3,290.0 449.8,238.0 471.2,238.0 492.7,238.0 514.2,251.0 535.6,238.0 557.1,238.0 578.5,251.0 600.0,277.0" fill="none" stroke="#333" stroke-width="2"/>
+<circle cx="85.0" cy="290.0" r="2.2" fill="#333"/>
+<circle cx="106.5" cy="290.0" r="2.2" fill="#333"/>
+<circle cx="127.9" cy="290.0" r="2.2" fill="#333"/>
+<circle cx="149.4" cy="290.0" r="2.2" fill="#333"/>
+<circle cx="170.8" cy="238.0" r="2.2" fill="#333"/>
+<circle cx="192.3" cy="238.0" r="2.2" fill="#333"/>
+<circle cx="213.8" cy="251.0" r="2.2" fill="#333"/>
+<circle cx="235.2" cy="290.0" r="2.2" fill="#333"/>
+<circle cx="256.7" cy="290.0" r="2.2" fill="#333"/>
+<circle cx="278.1" cy="251.0" r="2.2" fill="#333"/>
+<circle cx="299.6" cy="238.0" r="2.2" fill="#333"/>
+<circle cx="321.0" cy="251.0" r="2.2" fill="#333"/>
+<circle cx="342.5" cy="290.0" r="2.2" fill="#333"/>
+<circle cx="364.0" cy="264.0" r="2.2" fill="#333"/>
+<circle cx="385.4" cy="277.0" r="2.2" fill="#333"/>
+<circle cx="406.9" cy="277.0" r="2.2" fill="#333"/>
+<circle cx="428.3" cy="290.0" r="2.2" fill="#333"/>
+<circle cx="449.8" cy="238.0" r="2.2" fill="#333"/>
+<circle cx="471.2" cy="238.0" r="2.2" fill="#333"/>
+<circle cx="492.7" cy="238.0" r="2.2" fill="#333"/>
+<circle cx="514.2" cy="251.0" r="2.2" fill="#333"/>
+<circle cx="535.6" cy="238.0" r="2.2" fill="#333"/>
+<circle cx="557.1" cy="238.0" r="2.2" fill="#333"/>
+<circle cx="578.5" cy="251.0" r="2.2" fill="#333"/>
+<circle cx="600.0" cy="277.0" r="2.2" fill="#333"/>
+<text x="342.5" y="344" font-size="11" fill="#555" text-anchor="middle">2秒窓 (計測開始〜約50秒 ／ クリーン時 最大4本/窓)</text>
+</svg><figcaption class="cap">実線＝実機の窓ごと復号数、破線＝simが仮定する平均到達水準（WOM到達率×4本）。<b>連続</b>: simは0（100%遮断の仮定）だが、実機は破線(0)の上に漏れ出ている（約14%）＝simの過大評価。<b>周期</b>: 約5窓(10秒)ごとに谷と山が交代し、実機の平均はsimの破線(2)と一致（5秒ON/5秒OFFの指紋）。<b>ランダム</b>: 不規則だが実機の平均はsimの破線(2)の周りで振動し一致。</figcaption></figure>
 <p><strong>レベル1の要点</strong>：間欠妨害は実機の復号率が sim の到達率とほぼ一致し、リンク層モデルの妥当性を実機で裏づけた。<strong>連続妨害だけが乖離</strong>し、sim は100%遮断を仮定するが<strong>実機では約14%が漏れて届いた</strong>（HackRF 送信ゲインは上限で、これがこの物理系での連続妨害の実力値）。</p>
 
 <h2>5. レベル2の結果（列車挙動：走行にどう効くか）</h2>
