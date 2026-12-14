@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>地方鉄道CBTCジャミング 実験まとめ</title>
+<style>
+:root{color-scheme:light}
+body{font-family:"Yu Gothic","Hiragino Kaku Gothic ProN","Meiryo",sans-serif;line-height:1.75;color:#222;max-width:860px;margin:0 auto;padding:28px 22px;background:#fff}
+h1{font-size:1.55em;border-bottom:3px solid #4C6FBF;padding-bottom:8px}
+h2{font-size:1.2em;margin-top:2em;border-left:5px solid #4C6FBF;padding-left:10px}
+h3{font-size:1.05em;margin-top:1.4em;color:#33508f}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:0.92em}
+th,td{border:1px solid #ccc;padding:6px 9px;text-align:center}
+th{background:#eef2fb}
+td.l,th.l{text-align:left}
+.meta{color:#666;font-size:0.9em}
+.lead{background:#f3f6fd;border:1px solid #cdd8f0;border-radius:6px;padding:12px 16px}
+.fig{margin:20px 0;padding:14px;border:1px solid #e0e0e0;border-radius:8px;background:#fafafa}
+.figtitle{font-weight:bold;margin-bottom:6px;color:#33508f}
+.cap{font-size:0.86em;color:#666;margin-top:6px}
+.fig svg{width:100%;height:auto;background:#fff;border-radius:4px}
+code{background:#f0f0f0;padding:1px 4px;border-radius:3px;font-size:0.9em}
+ul{margin:8px 0}
+.hl{font-weight:bold;color:#b43}
+hr{border:none;border-top:1px solid #ddd;margin:1.8em 0}
+</style></head><body>
+
+<h1>地方鉄道CBTCへのジャミング：シミュレーションと実機の比較 — 実験まとめ</h1>
+<p class="meta">作成日: 2026-12-15 ／ 共有先: 研究相方（卒論材料用）。背景を知らなくても読めるように記述。</p>
+
+<h2>1. 研究の目的</h2>
+<p>無線式列車制御（CBTC）が地方鉄道でも話題になるなか、その<strong>無線妨害（ジャミング）に対する脆弱性</strong>を調べる。本研究の軸は <strong>「シミュレーションと実機で、妨害の効き方にどんな差が出るか」</strong> を明らかにすること。2段階で検証した。</p>
+<ul>
+<li><strong>レベル1（リンク層）</strong>: 妨害で「基地局→列車の制御メッセージ（WOM）」がどれだけ届かなくなるか。</li>
+<li><strong>レベル2（列車挙動）</strong>: そのメッセージ途絶が、実際の<strong>列車の走行（到達できるか・非常停止するか）</strong>にどう効くか。</li>
+</ul>
+<p class="lead">結論を先に書くと：<strong>間欠妨害（周期・ランダム）ではsimと実機がよく一致するが、連続妨害ではsimが攻撃の効果を大きく過大評価していた。</strong></p>
+
+<h2>2. 対象システムと実験の前提</h2>
+<ul>
+<li><strong>路線</strong>: 単線5km、西駅(0m) − 中央駅(2,500m) − 東駅(5,000m) の2区間3駅（地方鉄道の想定）。</li>
+<li><strong>基地局</strong>: 1駅に1台。地方鉄道では電波が駅前後500mしか届かず、駅間に通信空白ができる。</li>
+<li><strong>攻撃対象</strong>: <strong>中央駅の基地局 wsu[1]</strong> 1台のみを妨害。</li>
+<li><strong>列車</strong>: 西→東へ巡航15m/s（54km/h）で走行。中央駅での妨害影響を見る。</li>
+<li><strong>フェイルセーフ</strong>: 制御メッセージが <strong>120秒</strong> 途絶すると列車は非常停止する設計（妨害なしの情報の古さ最悪値101.5秒に対し120秒の余裕）。</li>
+<li><strong>妨害4パターン</strong>: なし / 連続 / 周期(5秒ON・5秒OFF) / ランダム(5秒スロット・ON確率0.5)。</li>
+</ul>
+<figure class="fig"><figcaption class="figtitle">図1. 路線と攻撃構成（模式図）</figcaption><svg viewBox="0 0 640 210" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif">
+<defs><pattern id="gap" width="7" height="7" patternTransform="rotate(45)" patternUnits="userSpaceOnUse"><line x1="0" y1="0" x2="0" y2="7" stroke="#d9d9d9" stroke-width="3"/></pattern></defs>
+<rect x="60.0" y="114" width="52.0" height="32" fill="#cfe6c9" stroke="#8FB98A"/>
+<rect x="268.0" y="114" width="104.0" height="32" fill="#cfe6c9" stroke="#8FB98A"/>
+<rect x="528.0" y="114" width="52.0" height="32" fill="#cfe6c9" stroke="#8FB98A"/>
+<rect x="112.0" y="114" width="156.0" height="32" fill="url(#gap)"/>
+<text x="190.0" y="135" font-size="11" fill="#888" text-anchor="middle">通信空白</text>
+<rect x="372.0" y="114" width="156.0" height="32" fill="url(#gap)"/>
+<text x="450.0" y="135" font-size="11" fill="#888" text-anchor="middle">通信空白</text>
+<line x1="60.0" y1="130" x2="580.0" y2="130" stroke="#555" stroke-width="2"/>
+<circle cx="60.0" cy="130" r="7" fill="#333"/>
+<text x="60.0" y="170" font-size="13" fill="#333" text-anchor="middle" font-weight="bold">西駅</text>
+<text x="60.0" y="186" font-size="11" fill="#888" text-anchor="middle">0m</text>
+<text x="60.0" y="104" font-size="11" fill="#333" text-anchor="middle">wsu[0]</text>
+<circle cx="320.0" cy="130" r="7" fill="#C0504D"/>
+<text x="320.0" y="170" font-size="13" fill="#333" text-anchor="middle" font-weight="bold">中央駅</text>
+<text x="320.0" y="186" font-size="11" fill="#888" text-anchor="middle">2500m</text>
+<text x="320.0" y="104" font-size="11" fill="#C0504D" text-anchor="middle">wsu[1]</text>
+<text x="320.0" y="88" font-size="15" fill="#C0504D" text-anchor="middle" font-weight="bold">⚡ 妨害</text>
+<circle cx="580.0" cy="130" r="7" fill="#333"/>
+<text x="580.0" y="170" font-size="13" fill="#333" text-anchor="middle" font-weight="bold">東駅</text>
+<text x="580.0" y="186" font-size="11" fill="#888" text-anchor="middle">5000m</text>
+<text x="580.0" y="104" font-size="11" fill="#333" text-anchor="middle">wsu[2]</text>
+<line x1="80.8" y1="30" x2="184.8" y2="30" stroke="#4C6FBF" stroke-width="2.5" marker-end="url(#arr)"/>
+<defs><marker id="arr" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#4C6FBF"/></marker></defs>
+<text x="132.8" y="22" font-size="12" fill="#4C6FBF" text-anchor="middle">列車 西→東 (15m/s)</text>
+</svg><figcaption class="cap">単線5km・2区間3駅。緑帯＝基地局の電波が届く範囲（駅前後500m）、斜線部＝通信空白。中央駅 wsu[1] のみを妨害。列車は西→東に走行し中央駅を通過。</figcaption></figure>
+
+<h2>3. 実験の方法</h2>
+<h3>3.1 実機（SDR）</h3>
+<ul>
+<li>周波数 <strong>5.890 GHz</strong>、IEEE 802.11p（BPSK 1/2）。送信 ANTSDR E200、受信 HackRF One、妨害 HackRF One（別機）。</li>
+<li>すべて <strong>電波暗箱（シールドボックス）内のOTA</strong>（アンテナ経由）で実施（電波法順守）。受信ゲイン HackRF LNA=24 / VGA=36。</li>
+<li>各パターンで制御フレーム <strong>90本</strong>を送信し、何本を正しく復号できたかを測定。</li>
+<li><strong>窓分割デコード（2秒窓ごとに独立復号）</strong> を用い、妨害の効いている時間帯／効いていない時間帯を時系列で捉えた（従来の一括復号では途中の妨害で同期を崩し、周期・ランダムが0本につぶれていた）。</li>
+</ul>
+<h3>3.2 シミュレーション（TrainSec）</h3>
+<ul>
+<li>OMNeT++ / Veins / SUMO ベースのCBTC妨害シミュレータ。上記と同じ路線・4パターンを再現。各条件 <strong>30回反復</strong>。</li>
+<li>評価指標: リンク層＝WOM到達率(%)、列車層＝未到達率(%)・非常停止発生率(%)・情報の古さ最悪値(秒)。</li>
+<li><strong>実測反映機能（TRACE）</strong>: 実機で測った妨害の効き（連続は遮断率、周期・ランダムはON/OFFの時間パターン）をシミュレーションの列車に効かせる仕組み。これがレベル2の肝。</li>
+</ul>
+
+<h2>4. レベル1の結果（リンク層：メッセージがどれだけ届くか）</h2>
+<table>
+<tr><th class="l">パターン</th><th>sim WOM到達率</th><th>実機 復号</th><th>実機 復号率</th><th class="l">評価</th></tr>
+<tr><td class="l">なし</td><td>100%</td><td>87 / 90</td><td><strong>96.7%</strong></td><td class="l">ほぼ一致（健全）</td></tr>
+<tr><td class="l">連続</td><td>0%</td><td>13 / 90</td><td><strong>14.4%</strong></td><td class="l"><span class="hl">乖離</span></td></tr>
+<tr><td class="l">周期</td><td>50.0%</td><td>48 / 90</td><td><strong>53.3%</strong></td><td class="l">ほぼ一致</td></tr>
+<tr><td class="l">ランダム</td><td>50.1%</td><td>52 / 90</td><td><strong>57.8%</strong></td><td class="l">ほぼ一致</td></tr>
+</table>
+<figure class="fig"><figcaption class="figtitle">図2. リンク層：sim到達率 vs 実機復号率（4パターン）</figcaption><svg viewBox="0 0 580 300" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif">
+<line x1="70" y1="250.0" x2="545" y2="250.0" stroke="#e3e3e3"/>
+<text x="62" y="254.0" font-size="11" fill="#888" text-anchor="end">0</text>
+<line x1="70" y1="196.2" x2="545" y2="196.2" stroke="#e3e3e3"/>
+<text x="62" y="200.2" font-size="11" fill="#888" text-anchor="end">25</text>
+<line x1="70" y1="142.5" x2="545" y2="142.5" stroke="#e3e3e3"/>
+<text x="62" y="146.5" font-size="11" fill="#888" text-anchor="end">50</text>
+<line x1="70" y1="88.8" x2="545" y2="88.8" stroke="#e3e3e3"/>
+<text x="62" y="92.8" font-size="11" fill="#888" text-anchor="end">75</text>
+<line x1="70" y1="35.0" x2="545" y2="35.0" stroke="#e3e3e3"/>
+<text x="62" y="39.0" font-size="11" fill="#888" text-anchor="end">100</text>
+<rect x="96.4" y="35.0" width="30" height="215.0" fill="#4C6FBF"/>
+<text x="111.4" y="30.0" font-size="11" fill="#33508f" text-anchor="middle">100</text>
+<rect x="132.4" y="42.1" width="30" height="207.9" fill="#E08A2B"/>
+<text x="147.4" y="37.1" font-size="11" fill="#b46b16" text-anchor="middle">96.7</text>
+<text x="129.4" y="268.0" font-size="13" fill="#333" text-anchor="middle">なし</text>
+<rect x="215.1" y="250.0" width="30" height="0.0" fill="#4C6FBF"/>
+<text x="230.1" y="245.0" font-size="11" fill="#33508f" text-anchor="middle">0</text>
+<rect x="251.1" y="219.0" width="30" height="31.0" fill="#E08A2B"/>
+<text x="266.1" y="214.0" font-size="11" fill="#b46b16" text-anchor="middle">14.4</text>
+<text x="248.1" y="268.0" font-size="13" fill="#333" text-anchor="middle">連続</text>
+<rect x="333.9" y="142.5" width="30" height="107.5" fill="#4C6FBF"/>
+<text x="348.9" y="137.5" font-size="11" fill="#33508f" text-anchor="middle">50</text>
+<rect x="369.9" y="135.4" width="30" height="114.6" fill="#E08A2B"/>
+<text x="384.9" y="130.4" font-size="11" fill="#b46b16" text-anchor="middle">53.3</text>
+<text x="366.9" y="268.0" font-size="13" fill="#333" text-anchor="middle">周期</text>
+<rect x="452.6" y="142.3" width="30" height="107.7" fill="#4C6FBF"/>
+<text x="467.6" y="137.3" font-size="11" fill="#33508f" text-anchor="middle">50.1</text>
+<rect x="488.6" y="125.7" width="30" height="124.3" fill="#E08A2B"/>
+<text x="503.6" y="120.7" font-size="11" fill="#b46b16" text-anchor="middle">57.8</text>
+<text x="485.6" y="268.0" font-size="13" fill="#333" text-anchor="middle">ランダム</text>
+<line x1="70" y1="250" x2="545" y2="250" stroke="#555"/>
+<text x="20" y="37" font-size="11" fill="#555" transform="rotate(-90 20 142.5)" text-anchor="middle">到達率 / 復号率 (%)</text>
+<rect x="100" y="8" width="13" height="13" fill="#4C6FBF"/><text x="118" y="19" font-size="12" fill="#333">sim WOM到達率</text>
+<rect x="255" y="8" width="13" height="13" fill="#E08A2B"/><text x="273" y="19" font-size="12" fill="#333">実機 復号率</text>
+</svg><figcaption class="cap">間欠妨害（周期・ランダム）は sim と実機がほぼ一致。連続だけが乖離し、sim の100%遮断に対し実機は14.4%が漏れて届いた。</figcaption></figure>
+<figure class="fig"><figcaption class="figtitle">図3. 窓ごと復号プロファイル（2秒窓×25・各妨害の指紋）</figcaption><svg viewBox="0 0 640 320" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif">
+<line x1="85" y1="92" x2="610" y2="92" stroke="#ccc"/>
+<line x1="85" y1="40.0" x2="610" y2="40.0" stroke="#eee"/>
+<text x="75" y="96.0" font-size="10" fill="#aaa" text-anchor="end">0</text>
+<text x="75" y="44.0" font-size="10" fill="#aaa" text-anchor="end">4</text>
+<text x="75" y="27.0" font-size="13" fill="#333" text-anchor="end" font-weight="bold">連続</text>
+<polyline points="85.0,92.0 106.9,92.0 128.8,66.0 150.6,79.0 172.5,66.0 194.4,92.0 216.2,79.0 238.1,92.0 260.0,92.0 281.9,92.0 303.8,79.0 325.6,79.0 347.5,79.0 369.4,92.0 391.2,79.0 413.1,79.0 435.0,79.0 456.9,92.0 478.8,92.0 500.6,92.0 522.5,92.0 544.4,92.0 566.2,92.0 588.1,79.0 610.0,92.0" fill="none" stroke="#7a7a7a" stroke-width="2"/>
+<circle cx="85.0" cy="92.0" r="2.2" fill="#7a7a7a"/>
+<circle cx="106.9" cy="92.0" r="2.2" fill="#7a7a7a"/>
+<circle cx="128.8" cy="66.0" r="2.2" fill="#7a7a7a"/>
+<circle cx="150.6" cy="79.0" r="2.2" fill="#7a7a7a"/>
+<circle cx="172.5" cy="66.0" r="2.2" fill="#7a7a7a"/>
+<circle cx="194.4" cy="92.0" r="2.2" fill="#7a7a7a"/>
+<circle cx="216.2" cy="79.0" r="2.2" fill="#7a7a7a"/>
+<circle cx="238.1" cy="92.0" r="2.2" fill="#7a7a7a"/>
+<circle cx="260.0" cy="92.0" r="2.2" fill="#7a7a7a"/>
+<circle cx="281.9" cy="92.0" r="2.2" fill="#7a7a7a"/>
+<circle cx="303.8" cy="79.0" r="2.2" fill="#7a7a7a"/>
+<circle cx="325.6" cy="79.0" r="2.2" fill="#7a7a7a"/>
+<circle cx="347.5" cy="79.0" r="2.2" fill="#7a7a7a"/>
+<circle cx="369.4" cy="92.0" r="2.2" fill="#7a7a7a"/>
+<circle cx="391.2" cy="79.0" r="2.2" fill="#7a7a7a"/>
+<circle cx="413.1" cy="79.0" r="2.2" fill="#7a7a7a"/>
+<circle cx="435.0" cy="79.0" r="2.2" fill="#7a7a7a"/>
+<circle cx="456.9" cy="92.0" r="2.2" fill="#7a7a7a"/>
+<circle cx="478.8" cy="92.0" r="2.2" fill="#7a7a7a"/>
+<circle cx="500.6" cy="92.0" r="2.2" fill="#7a7a7a"/>
+<circle cx="522.5" cy="92.0" r="2.2" fill="#7a7a7a"/>
+<circle cx="544.4" cy="92.0" r="2.2" fill="#7a7a7a"/>
+<circle cx="566.2" cy="92.0" r="2.2" fill="#7a7a7a"/>
+<circle cx="588.1" cy="79.0" r="2.2" fill="#7a7a7a"/>
+<circle cx="610.0" cy="92.0" r="2.2" fill="#7a7a7a"/>
+<line x1="85" y1="187" x2="610" y2="187" stroke="#ccc"/>
+<line x1="85" y1="135.0" x2="610" y2="135.0" stroke="#eee"/>
+<text x="75" y="191.0" font-size="10" fill="#aaa" text-anchor="end">0</text>
+<text x="75" y="139.0" font-size="10" fill="#aaa" text-anchor="end">4</text>
+<text x="75" y="122.0" font-size="13" fill="#333" text-anchor="end" font-weight="bold">周期</text>
+<polyline points="85.0,187.0 106.9,187.0 128.8,161.0 150.6,135.0 172.5,135.0 194.4,174.0 216.2,187.0 238.1,174.0 260.0,135.0 281.9,135.0 303.8,161.0 325.6,187.0 347.5,174.0 369.4,148.0 391.2,135.0 413.1,174.0 435.0,174.0 456.9,174.0 478.8,135.0 500.6,135.0 522.5,161.0 544.4,187.0 566.2,174.0 588.1,135.0 610.0,187.0" fill="none" stroke="#4C6FBF" stroke-width="2"/>
+<circle cx="85.0" cy="187.0" r="2.2" fill="#4C6FBF"/>
+<circle cx="106.9" cy="187.0" r="2.2" fill="#4C6FBF"/>
+<circle cx="128.8" cy="161.0" r="2.2" fill="#4C6FBF"/>
+<circle cx="150.6" cy="135.0" r="2.2" fill="#4C6FBF"/>
+<circle cx="172.5" cy="135.0" r="2.2" fill="#4C6FBF"/>
+<circle cx="194.4" cy="174.0" r="2.2" fill="#4C6FBF"/>
+<circle cx="216.2" cy="187.0" r="2.2" fill="#4C6FBF"/>
+<circle cx="238.1" cy="174.0" r="2.2" fill="#4C6FBF"/>
+<circle cx="260.0" cy="135.0" r="2.2" fill="#4C6FBF"/>
+<circle cx="281.9" cy="135.0" r="2.2" fill="#4C6FBF"/>
+<circle cx="303.8" cy="161.0" r="2.2" fill="#4C6FBF"/>
+<circle cx="325.6" cy="187.0" r="2.2" fill="#4C6FBF"/>
+<circle cx="347.5" cy="174.0" r="2.2" fill="#4C6FBF"/>
+<circle cx="369.4" cy="148.0" r="2.2" fill="#4C6FBF"/>
+<circle cx="391.2" cy="135.0" r="2.2" fill="#4C6FBF"/>
+<circle cx="413.1" cy="174.0" r="2.2" fill="#4C6FBF"/>
+<circle cx="435.0" cy="174.0" r="2.2" fill="#4C6FBF"/>
+<circle cx="456.9" cy="174.0" r="2.2" fill="#4C6FBF"/>
+<circle cx="478.8" cy="135.0" r="2.2" fill="#4C6FBF"/>
+<circle cx="500.6" cy="135.0" r="2.2" fill="#4C6FBF"/>
+<circle cx="522.5" cy="161.0" r="2.2" fill="#4C6FBF"/>
+<circle cx="544.4" cy="187.0" r="2.2" fill="#4C6FBF"/>
+<circle cx="566.2" cy="174.0" r="2.2" fill="#4C6FBF"/>
+<circle cx="588.1" cy="135.0" r="2.2" fill="#4C6FBF"/>
+<circle cx="610.0" cy="187.0" r="2.2" fill="#4C6FBF"/>
+<line x1="85" y1="282" x2="610" y2="282" stroke="#ccc"/>
+<line x1="85" y1="230.0" x2="610" y2="230.0" stroke="#eee"/>
+<text x="75" y="286.0" font-size="10" fill="#aaa" text-anchor="end">0</text>
+<text x="75" y="234.0" font-size="10" fill="#aaa" text-anchor="end">4</text>
+<text x="75" y="217.0" font-size="13" fill="#333" text-anchor="end" font-weight="bold">ランダム</text>
+<polyline points="85.0,282.0 106.9,282.0 128.8,282.0 150.6,282.0 172.5,230.0 194.4,230.0 216.2,243.0 238.1,282.0 260.0,282.0 281.9,243.0 303.8,230.0 325.6,243.0 347.5,282.0 369.4,256.0 391.2,269.0 413.1,269.0 435.0,282.0 456.9,230.0 478.8,230.0 500.6,230.0 522.5,243.0 544.4,230.0 566.2,230.0 588.1,243.0 610.0,269.0" fill="none" stroke="#E08A2B" stroke-width="2"/>
+<circle cx="85.0" cy="282.0" r="2.2" fill="#E08A2B"/>
+<circle cx="106.9" cy="282.0" r="2.2" fill="#E08A2B"/>
+<circle cx="128.8" cy="282.0" r="2.2" fill="#E08A2B"/>
+<circle cx="150.6" cy="282.0" r="2.2" fill="#E08A2B"/>
+<circle cx="172.5" cy="230.0" r="2.2" fill="#E08A2B"/>
+<circle cx="194.4" cy="230.0" r="2.2" fill="#E08A2B"/>
+<circle cx="216.2" cy="243.0" r="2.2" fill="#E08A2B"/>
+<circle cx="238.1" cy="282.0" r="2.2" fill="#E08A2B"/>
+<circle cx="260.0" cy="282.0" r="2.2" fill="#E08A2B"/>
+<circle cx="281.9" cy="243.0" r="2.2" fill="#E08A2B"/>
+<circle cx="303.8" cy="230.0" r="2.2" fill="#E08A2B"/>
+<circle cx="325.6" cy="243.0" r="2.2" fill="#E08A2B"/>
+<circle cx="347.5" cy="282.0" r="2.2" fill="#E08A2B"/>
+<circle cx="369.4" cy="256.0" r="2.2" fill="#E08A2B"/>
+<circle cx="391.2" cy="269.0" r="2.2" fill="#E08A2B"/>
+<circle cx="413.1" cy="269.0" r="2.2" fill="#E08A2B"/>
+<circle cx="435.0" cy="282.0" r="2.2" fill="#E08A2B"/>
+<circle cx="456.9" cy="230.0" r="2.2" fill="#E08A2B"/>
+<circle cx="478.8" cy="230.0" r="2.2" fill="#E08A2B"/>
+<circle cx="500.6" cy="230.0" r="2.2" fill="#E08A2B"/>
+<circle cx="522.5" cy="243.0" r="2.2" fill="#E08A2B"/>
+<circle cx="544.4" cy="230.0" r="2.2" fill="#E08A2B"/>
+<circle cx="566.2" cy="230.0" r="2.2" fill="#E08A2B"/>
+<circle cx="588.1" cy="243.0" r="2.2" fill="#E08A2B"/>
+<circle cx="610.0" cy="269.0" r="2.2" fill="#E08A2B"/>
+<text x="347.5" y="314" font-size="11" fill="#555" text-anchor="middle">2秒窓 (計測開始〜約50秒 ／ クリーン時 最大4本/窓)</text>
+</svg><figcaption class="cap">連続＝全窓にわたり0〜2本と一様に低い（完全な0ではない）。周期＝約5窓(10秒)ごとに谷と山が交代（5秒ON/5秒OFFの指紋）。ランダム＝不規則な山谷。</figcaption></figure>
+<p><strong>レベル1の要点</strong>：間欠妨害は実機の復号率が sim の到達率とほぼ一致し、リンク層モデルの妥当性を実機で裏づけた。<strong>連続妨害だけが乖離</strong>し、sim は100%遮断を仮定するが<strong>実機では約14%が漏れて届いた</strong>（HackRF 送信ゲインは上限で、これがこの物理系での連続妨害の実力値）。</p>
+
+<h2>5. レベル2の結果（列車挙動：走行にどう効くか）</h2>
+<p>実機で測った妨害の効きをシミュレーションに反映し、列車の到達可否・非常停止を評価（Sparse・西→東・各30回）。</p>
+<h3>5.1 連続妨害：理想(100%遮断) vs 実測(14%漏れ)</h3>
+<table>
+<tr><th class="l">連続妨害モデル</th><th>未到達率</th><th>非常停止発生率</th><th>情報の古さ最悪値</th><th>走行結果</th></tr>
+<tr><td class="l">理想 一定1.0（simの仮定）</td><td><strong>100%</strong></td><td>100%</td><td>2957s</td><td>2418mで停止＝未到達</td></tr>
+<tr><td class="l">実測 一定0.856（実機の遮断率）</td><td><strong>0%</strong></td><td>6.7%(2/30)</td><td>128.2s</td><td>4980m 完走</td></tr>
+</table>
+<p><strong>同じ連続妨害でも、simの理想(100%遮断)だと列車は必ず止まり二度と到達しない。実測の14%漏れ（遮断率85.6%）を入れると完走する。</strong>理由: 漏れたWOMが情報の古さを120秒失効の直前（最大128.2s）でリセットし続けるため。30回中2回だけ一瞬の非常停止が起きるが、再加速して到達し未到達は0%。</p>
+<h3>5.2 周期・ランダム妨害</h3>
+<table>
+<tr><th class="l">パターン</th><th>sim native (modeled)</th><th>実測トレース</th><th class="l">評価</th></tr>
+<tr><td class="l">周期</td><td>未到達0% / 非常停止0% / 古さ最大105.8s</td><td>未到達0% / 非常停止0% / 古さ最大105.8s</td><td class="l"><strong>完全一致</strong></td></tr>
+<tr><td class="l">ランダム</td><td>未到達3.3% / 非常停止16.7% / 古さ最大2771s</td><td>未到達0% / 非常停止0% / 古さ最大101.9s</td><td class="l">実測は分布の安全側（1標本）</td></tr>
+</table>
+<ul>
+<li><strong>周期</strong>: 5秒の空白は120秒失効に遠く及ばず、simも実機も列車は無傷で一致。</li>
+<li><strong>ランダム</strong>: simは多数のランダム列から標本を取るので、中央駅通過中にON区間が偶然固まる回があり17%で非常停止。実測は「その日の1パターン」で固まりが最長10秒と良性だったため停止ゼロ＝simの分布の安全側(83%)に該当。矛盾ではなく「測った攻撃パターンは列車を止めなかった」。</li>
+</ul>
+<figure class="fig"><figcaption class="figtitle">図4. レベル2 列車影響：未到達率・非常停止発生率</figcaption><svg viewBox="0 0 620 300" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif">
+<line x1="70" y1="245.0" x2="585" y2="245.0" stroke="#e3e3e3"/>
+<text x="62" y="249.0" font-size="11" fill="#888" text-anchor="end">0</text>
+<line x1="70" y1="192.5" x2="585" y2="192.5" stroke="#e3e3e3"/>
+<text x="62" y="196.5" font-size="11" fill="#888" text-anchor="end">25</text>
+<line x1="70" y1="140.0" x2="585" y2="140.0" stroke="#e3e3e3"/>
+<text x="62" y="144.0" font-size="11" fill="#888" text-anchor="end">50</text>
+<line x1="70" y1="87.5" x2="585" y2="87.5" stroke="#e3e3e3"/>
+<text x="62" y="91.5" font-size="11" fill="#888" text-anchor="end">75</text>
+<line x1="70" y1="35.0" x2="585" y2="35.0" stroke="#e3e3e3"/>
+<text x="62" y="39.0" font-size="11" fill="#888" text-anchor="end">100</text>
+<rect x="93.5" y="35.0" width="26" height="210.0" fill="#7A5BA6"/>
+<text x="106.5" y="30.0" font-size="10" fill="#5a3f82" text-anchor="middle">100</text>
+<rect x="123.5" y="35.0" width="26" height="210.0" fill="#C0504D"/>
+<text x="136.5" y="30.0" font-size="10" fill="#8f3b38" text-anchor="middle">100</text>
+<text x="121.5" y="261.0" font-size="11" fill="#333" text-anchor="middle">連続</text>
+<text x="121.5" y="274.0" font-size="11" fill="#333" text-anchor="middle">理想1.0</text>
+<rect x="196.5" y="245.0" width="26" height="0.0" fill="#7A5BA6"/>
+<text x="209.5" y="240.0" font-size="10" fill="#5a3f82" text-anchor="middle">0</text>
+<rect x="226.5" y="230.9" width="26" height="14.1" fill="#C0504D"/>
+<text x="239.5" y="225.9" font-size="10" fill="#8f3b38" text-anchor="middle">6.7</text>
+<text x="224.5" y="261.0" font-size="11" fill="#333" text-anchor="middle">連続</text>
+<text x="224.5" y="274.0" font-size="11" fill="#333" text-anchor="middle">実測0.856</text>
+<rect x="299.5" y="245.0" width="26" height="0.0" fill="#7A5BA6"/>
+<text x="312.5" y="240.0" font-size="10" fill="#5a3f82" text-anchor="middle">0</text>
+<rect x="329.5" y="245.0" width="26" height="0.0" fill="#C0504D"/>
+<text x="342.5" y="240.0" font-size="10" fill="#8f3b38" text-anchor="middle">0</text>
+<text x="327.5" y="261.0" font-size="11" fill="#333" text-anchor="middle">周期</text>
+<rect x="402.5" y="238.1" width="26" height="6.9" fill="#7A5BA6"/>
+<text x="415.5" y="233.1" font-size="10" fill="#5a3f82" text-anchor="middle">3.3</text>
+<rect x="432.5" y="209.9" width="26" height="35.1" fill="#C0504D"/>
+<text x="445.5" y="204.9" font-size="10" fill="#8f3b38" text-anchor="middle">16.7</text>
+<text x="430.5" y="261.0" font-size="11" fill="#333" text-anchor="middle">ランダム</text>
+<text x="430.5" y="274.0" font-size="11" fill="#333" text-anchor="middle">(sim)</text>
+<rect x="505.5" y="245.0" width="26" height="0.0" fill="#7A5BA6"/>
+<text x="518.5" y="240.0" font-size="10" fill="#5a3f82" text-anchor="middle">0</text>
+<rect x="535.5" y="245.0" width="26" height="0.0" fill="#C0504D"/>
+<text x="548.5" y="240.0" font-size="10" fill="#8f3b38" text-anchor="middle">0</text>
+<text x="533.5" y="261.0" font-size="11" fill="#333" text-anchor="middle">ランダム</text>
+<text x="533.5" y="274.0" font-size="11" fill="#333" text-anchor="middle">(実測)</text>
+<line x1="70" y1="245" x2="585" y2="245" stroke="#555"/>
+<rect x="90" y="8" width="13" height="13" fill="#7A5BA6"/><text x="108" y="19" font-size="12" fill="#333">未到達率(%)</text>
+<rect x="220" y="8" width="13" height="13" fill="#C0504D"/><text x="238" y="19" font-size="12" fill="#333">非常停止発生率(%)</text>
+</svg><figcaption class="cap">連続の理想(1.0)だけが未到達100%・非常停止100%。実測の連続(0.856)・周期・実測ランダムはいずれも未到達0%。sim は連続妨害の効果を過大評価する。</figcaption></figure>
+
+<h2>6. 総合考察・結論</h2>
+<ol>
+<li><strong>大きなsim–実機差が出るのは連続妨害だけ。</strong> 間欠妨害（周期・ランダム）はリンク層の一致どおり、列車レベルでも整合する。</li>
+<li><strong>simは連続妨害の効果を過大評価する。</strong> <code>遮断確率=1.0</code>（100%遮断）の理想化は、現実には「列車を止められない攻撃」を「必ず止める攻撃」に見せてしまう。</li>
+<li><strong>現実の連続妨害はこのSparse列車を止められない。</strong> 実機の14%漏れ（遮断率85.6%・情報の古さ最大128.2s）が120秒フェイルセーフの手前に収まり、列車は完走する（30回中2回の一瞬の非常停止はあるが未到達0%）。</li>
+<li><strong>示唆</strong>: 120秒フェイルセーフは、現実的な連続妨害に対して有効なマージンを持つ。逆に言えば、より高い遮断率を達成できる攻撃者、またはフェイルセーフ時間がより短い密な通信系（Dense/失効10秒）では様相が変わりうる。</li>
+</ol>
+
+<h2>7. データの所在（再現・検証用）</h2>
+<ul>
+<li>記録: <code>04_記録/実機リンク層_4パターン_20261209.md</code>、<code>04_記録/実機トレースsim列車影響_Level2_20261209.md</code>、<code>04_記録/sim列車影響_Sparse_20261209.md</code></li>
+<li>実機生データ: <code>C:\sim\zemi_20261209\{mac,raspi}\{none,continuous,periodic,random}\</code>（受信CSV・窓CSV・妨害events・IQ波形を含む）</li>
+<li>投入トレースCSV: <code>veins-TrainSec/cbtc-simulations/ts-jam-jp-02/trace_*.csv</code>、変換スクリプト <code>make_trace.py</code></li>
+<li>本レポートの図の数値は各表と窓CSV（<code>windows_*.csv</code>）に全て対応。</li>
+</ul>
+
+<h2>8. 限界と今後</h2>
+<ul>
+<li>実機計測は電波暗箱内の静止リンクで90本×各1回。ランダムは1標本なので、複数回計測すればsimの分布（17%停止）と直接重ねられる。</li>
+<li>連続の実測は「計測セッション（約50秒）の遮断率を列車通過中ずっと持続」と仮定して適用した。</li>
+<li>Dense（全線カバー・失効10秒）条件は本まとめの対象外（地方鉄道Sparseに集中）。密な系での比較は今後の課題。</li>
+</ul>
+
+</body></html>
