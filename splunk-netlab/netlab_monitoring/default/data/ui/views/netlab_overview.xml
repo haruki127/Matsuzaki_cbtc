@@ -1,0 +1,66 @@
+<dashboard>
+  <label>演習ネットワーク監視</label>
+  <description>卒研成果物の公開演習の監視。VLANホッピング検知・ACL拒否・スイッチイベント。</description>
+
+  <row>
+    <panel>
+      <title>🚨 VLANホッピング検知(トランク化) — 最重要</title>
+      <table>
+        <search>
+          <query>index=netlab ("TRUNKPORTON" OR "become dot1q trunk" OR "DTP-5") | table _time, host, _raw | sort - _time</query>
+          <earliest>-24h</earliest>
+          <latest>now</latest>
+          <refresh>30s</refresh>
+        </search>
+        <option name="count">20</option>
+        <option name="drilldown">none</option>
+      </table>
+    </panel>
+  </row>
+
+  <row>
+    <panel>
+      <title>ACL拒否の件数(攻撃の予兆)</title>
+      <chart>
+        <search>
+          <query>index=netlab ("IPACCESSLOGP" OR "IPACCESSLOGRL") | timechart count span=1m</query>
+          <earliest>-4h</earliest>
+          <latest>now</latest>
+          <refresh>60s</refresh>
+        </search>
+        <option name="charting.chart">column</option>
+        <option name="charting.axisTitleX.text">時刻</option>
+        <option name="charting.axisTitleY.text">拒否件数</option>
+      </chart>
+    </panel>
+    <panel>
+      <title>拒否の送信元 → 宛先</title>
+      <table>
+        <search>
+          <query>index=netlab "IPACCESSLOGP" | rex "denied (?&lt;proto&gt;\w+) (?&lt;src&gt;\d+\.\d+\.\d+\.\d+).*-&gt; (?&lt;dst&gt;\d+\.\d+\.\d+\.\d+)" | stats count by src, dst, proto | sort - count</query>
+          <earliest>-24h</earliest>
+          <latest>now</latest>
+          <refresh>60s</refresh>
+        </search>
+        <option name="count">20</option>
+        <option name="drilldown">none</option>
+      </table>
+    </panel>
+  </row>
+
+  <row>
+    <panel>
+      <title>最近のスイッチイベント</title>
+      <table>
+        <search>
+          <query>index=netlab | table _time, host, _raw | sort - _time</query>
+          <earliest>-1h</earliest>
+          <latest>now</latest>
+          <refresh>30s</refresh>
+        </search>
+        <option name="count">30</option>
+        <option name="drilldown">none</option>
+      </table>
+    </panel>
+  </row>
+</dashboard>
