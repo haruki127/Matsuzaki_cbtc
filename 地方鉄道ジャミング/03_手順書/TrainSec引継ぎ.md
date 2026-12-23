@@ -6,7 +6,7 @@
 導入 → 起動 → **実機結果の再現** までを、引き継ぎ者がこの1本で辿れるようにまとめる。
 
 > 実機側（Mac・ラズパイへの接続）は別紙 [接続手順_VSCode_SSH.md](接続手順_VSCode_SSH.md)。
-> 全変更履歴は `C:\sim\改修ログ.md`、毎回の起動要点は [起動手順メモ.md](起動手順メモ.md)。
+> 全変更履歴は `<repo>\改修ログ.md`、毎回の起動要点は [起動手順メモ.md](起動手順メモ.md)。
 
 ---
 
@@ -17,21 +17,25 @@
   中央駅の地上局 `wsu[1]` を妨害対象）。
 - 場所（**移動・改名しない**。NED名・XML・ビルドに深く結合していて壊れる）:
   ```
-  C:\sim\veins-TrainSec\cbtc-simulations\ts-jam-jp-02\
+  <repo>\veins-TrainSec\cbtc-simulations\ts-jam-jp-02\
   ```
+  （`<repo>` はリポジトリの置き場所。この環境では `C:\sim`。以下同様に読み替え。）
 
 ---
 
 ## 2. 最初の導入に必要なもの
 
-**ソフトウェア（このPC C:\sim には導入済み。別PCに移すとき用）**
+**ソフトウェア（この環境では `<repo>`=`C:\sim` に導入済み。別PCに移すとき用）**
 
 | ソフト | バージョン | 場所（この環境） |
 |---|---|---|
-| OMNeT++ | **5.6.2** | `C:\sim\omnetpp-5.6.2` |
-| SUMO | **1.9.2** | `C:\Program Files (x86)\Eclipse\Sumo` |
-| Veins | 5.1 | `C:\sim\veins-veins-5.1`（TrainSecは `C:\sim\veins-TrainSec`） |
-| Python3（デーモン実行用） | 3.11 | `C:\Users\haruk\AppData\Local\Programs\Python\Python311` |
+| OMNeT++ | **5.6.2** | `<repo>\omnetpp-5.6.2` |
+| SUMO | **1.9.2** | `C:\Program Files (x86)\Eclipse\Sumo`（SUMOの既定インストール先） |
+| Veins | 5.1 | `<repo>\veins-veins-5.1`（TrainSecは `<repo>\veins-TrainSec`） |
+| Python3（デーモン実行用） | 3.11 | PATH上の `python`（この環境は `C:\Users\haruk\...\Python311`） |
+
+> 表の `<repo>` 系はこの環境での場所の例。別PCでは各自の配置に読み替え、
+> 場所が違う分は環境変数 `OMNET` / `SUMO_HOME` / `PYTHON` で指定する（下記）。
 
 - 導入手順の詳細は [セットアップ手順.md](セットアップ手順.md)。
 - **別PCで動かす場合**、`run.sh` は環境変数 `OMNET` / `SUMO_HOME` で場所を上書きできる
@@ -46,18 +50,20 @@
 
 ## 3. 起動のしかた（毎回）
 
-MinGWシェル（`C:\sim\omnetpp-5.6.2\mingwenv.cmd`）を**2つ**開く。
+MinGWシェル（`<repo>\omnetpp-5.6.2\mingwenv.cmd`）を**2つ**開く。
+
+（MinGWシェル＝`<repo>\omnetpp-5.6.2\mingwenv.cmd`。`/c/sim` は各自の `<repo>` に読み替え。）
 
 **シェル①：SUMO起動デーモン（開いたまま）**
 ```bash
-cd /c/sim/veins-TrainSec/cbtc-simulations/ts-jam-jp-01
+cd <repo>/veins-TrainSec/cbtc-simulations/ts-jam-jp-01
 bash daemon.sh          # 画面で見たいなら: bash daemon.sh gui
 ```
 `Listening on port 9999` が出れば成功。**デーモンは必ず1つだけ**（二重起動が 10053 の原因）。
 
 **シェル②：実行**
 ```bash
-cd /c/sim/veins-TrainSec/cbtc-simulations/ts-jam-jp-02
+cd <repo>/veins-TrainSec/cbtc-simulations/ts-jam-jp-02
 bash run.sh Sparse-Continuous            # 連続妨害（列車が止まる）
 bash run.sh Sparse-Continuous west gui   # 画面(Qtenv)で見ながら
 ```
@@ -97,7 +103,7 @@ bash run.sh Sparse-Continuous west gui   # 画面(Qtenv)で見ながら
 攻撃側ラズパイの `jammer_*.events.csv`（妨害ON/OFFの実時刻）を、sim が読む
 `start_s,end_s,drop_prob`（妨害セッション開始を0とした相対秒）へ変換する。
 ```bash
-cd /c/sim/veins-TrainSec/cbtc-simulations/ts-jam-jp-02
+cd <repo>/veins-TrainSec/cbtc-simulations/ts-jam-jp-02
 python make_trace.py --events <jammer_*.events.csv> --out trace.csv [--drop-prob 1.0] [--from actual]
 ```
 - `--drop-prob` … ON区間で1メッセージが落ちる確率（既定1.0）。実測遮断率に差し替え可。
@@ -117,15 +123,16 @@ python make_trace.py --events <jammer_*.events.csv> --out trace.csv [--drop-prob
 `Sparse-Trace` 構成で、トレースCSVを実行時に絶対パスで指定する（30回反復の例）：
 ```bash
 # シェル①でデーモンを起動済みのこと（ts-jam-jp-01 で bash daemon.sh）
-cd /c/sim/veins-TrainSec/cbtc-simulations/ts-jam-jp-02
+cd <repo>/veins-TrainSec/cbtc-simulations/ts-jam-jp-02
+TRACE="$(pwd)/trace_real_continuous.csv"       # カレント=上のフォルダなので絶対パスになる
 opp_run_release -l ../../src/veins -n "../../src/veins;../../examples/veins;." \
   --image-path=../../images -u Cmdenv -c Sparse-Trace \
   --*.manager.launchConfig='xmldoc("ts-jam-jp-02-single.launchd.xml")' \
-  --*.wsu[1].appl.jammingTraceFile='"/c/sim/veins-TrainSec/cbtc-simulations/ts-jam-jp-02/trace_real_continuous.csv"' \
+  --*.wsu[1].appl.jammingTraceFile="\"$TRACE\"" \
   --result-dir=results_real_continuous --repeat=30 omnetpp.ini
 ```
-- `jammingTraceFile` に使いたいトレースの**絶対パス**を入れる（上は実測連続）。
-  引用符は `'"...絶対パス..."'`（外＝シェル避け / 内＝opp が文字列として読む）。
+- `jammingTraceFile` にはトレースの**絶対パス**が要る。上のように `$(pwd)` で組むと置き場所に
+  依存せず絶対パスになる（opp には `"\"$TRACE\""` で二重引用符つきの文字列として渡す）。
 - トレースを差し替えれば周期/ランダムも同様（`trace_real_periodic.csv` / `trace_real_random.csv`、
   `--result-dir` も `results_real_periodic` 等に変える）。
 - `--result-dir` を分けないと前の結果を上書きする。既存の `results_real_continuous/` 等が
@@ -175,7 +182,7 @@ GUI(`sumo-gui`)は起動が遅くタイムアウトしやすいので、バッ�
 
 **Q. IDEのRunで NullPointerException / ライブラリ不足エラー。**
 A. `.cproject` 問題は補完済み（起動手順メモ参照）。ライブラリ不足は Release ビルドを使う設定に。
-C++（`src`以下）を触った後は先に再ビルド：`cd /c/sim/veins-TrainSec && make MODE=release`。
+C++（`src`以下）を触った後は先に再ビルド：`cd <repo>/veins-TrainSec && make MODE=release`。
 
 **Q. 実行は通るが結果が全部同じ/変化しない。**
 A. 条件名（`-c`）とトレース指定（`jammingTraceFile`）が効いているか確認。TRACE は
